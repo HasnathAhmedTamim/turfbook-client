@@ -232,7 +232,37 @@ export function AdminDashboard() {
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">Users</h2>
-        <div className="overflow-x-auto rounded-2xl border border-border">
+        <div className="space-y-3 md:hidden">
+          {pagedUsers.map((user) => (
+            <article key={user.id} className="space-y-3 rounded-2xl border border-border bg-card p-4">
+              <div>
+                <p className="font-medium">{user.name}</p>
+                <p className="break-all text-sm text-muted-foreground">{user.email}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  aria-label={`Role for ${user.name}`}
+                  className="h-10 flex-1 rounded-md border border-border bg-background px-2"
+                  value={user.role}
+                  disabled={actingId === user.id}
+                  onChange={(event) => onRoleChange(user, event.target.value as AdminUser["role"])}
+                >
+                  <option value="PLAYER">PLAYER</option>
+                  <option value="OWNER">OWNER</option>
+                  <option value="ADMIN">ADMIN</option>
+                </select>
+                <Button
+                  variant={user.isBlocked ? "outline" : "secondary"}
+                  disabled={actingId === user.id}
+                  onClick={() => onBlockChange(user)}
+                >
+                  {user.isBlocked ? "Unblock" : "Block"}
+                </Button>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="hidden overflow-x-auto rounded-2xl border border-border md:block">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border bg-card text-muted-foreground">
               <tr>
