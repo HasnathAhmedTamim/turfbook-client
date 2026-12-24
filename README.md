@@ -14,7 +14,7 @@ Booking a sports turf in Dhaka usually means phone calls and chat messages, with
 
 ## Live links
 - Client: https://turfbook-client-ten.vercel.app
-- Server: <ADD RENDER URL>
+- Server: https://turfbook-server-2huy.onrender.com
 - Client repo: https://github.com/HasnathAhmedTamim/turfbook-client
 - Server repo: https://github.com/HasnathAhmedTamim/turfbook-server
 
@@ -67,7 +67,7 @@ The app runs at `http://localhost:3000`.
 
 Set `API_URL` to the live Render Express URL, for example:
 
-`https://turfbook-server.onrender.com`
+`https://turfbook-server-2huy.onrender.com`
 
 Set `NEXT_PUBLIC_APP_URL` to the live Vercel URL.
 
