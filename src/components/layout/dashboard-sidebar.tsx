@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { AuthUser } from "@/lib/auth";
 
-const roleLinks: Record<AuthUser["role"], Array<{ href: string; label: string; icon: typeof LayoutDashboard }>> = {
+export const roleLinks: Record<AuthUser["role"], Array<{ href: string; label: string; icon: typeof LayoutDashboard }>> = {
   PLAYER: [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
     { href: "/dashboard/bookings", label: "My bookings", icon: CalendarDays },
@@ -28,8 +28,8 @@ const roleLinks: Record<AuthUser["role"], Array<{ href: string; label: string; i
     { href: "/admin", label: "Overview", icon: BarChart3 },
     { href: "/owner/turfs", label: "Turfs", icon: MapPin },
     { href: "/owner/bookings", label: "Bookings", icon: CalendarDays },
-    { href: "/admin", label: "Users", icon: Users },
-    { href: "/admin", label: "Payments", icon: WalletCards },
+    { href: "/admin#users", label: "Users", icon: Users },
+    { href: "/admin#payments", label: "Payments", icon: WalletCards },
   ],
 };
 

@@ -230,7 +230,7 @@ export function AdminDashboard() {
         </section>
       </div>
 
-      <section className="space-y-4">
+      <section id="users" className="scroll-mt-28 space-y-4">
         <h2 className="text-xl font-semibold">Users</h2>
         <div className="space-y-3 md:hidden">
           {pagedUsers.map((user) => (
@@ -306,7 +306,7 @@ export function AdminDashboard() {
       </section>
       <Pagination page={userPage} totalPages={userTotalPages} onPageChange={setUserPage} />
 
-      <section className="space-y-4">
+      <section id="payments" className="scroll-mt-28 space-y-4">
         <h2 className="text-xl font-semibold">Payments</h2>
         {payments.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">
