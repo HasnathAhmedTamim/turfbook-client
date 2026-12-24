@@ -92,10 +92,34 @@
   }
   html {
     @apply font-sans;
+    color-scheme: dark;
   }
   h1,
   h2,
   h3 {
     font-family: var(--font-heading), var(--font-sans), sans-serif;
+  }
+  input[type="date"] {
+    color-scheme: dark;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    opacity: 0;
+  }
+  input[type="date"]::-webkit-datetime-edit,
+  input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+    color: inherit;
+  }
+  input[type="date"].date-empty::-webkit-datetime-edit,
+  input[type="date"].date-empty::-webkit-datetime-edit-fields-wrapper,
+  input[type="date"].date-empty::-webkit-datetime-edit-text,
+  input[type="date"].date-empty::-webkit-datetime-edit-month-field,
+  input[type="date"].date-empty::-webkit-datetime-edit-day-field,
+  input[type="date"].date-empty::-webkit-datetime-edit-year-field {
+    color: transparent;
   }
 }

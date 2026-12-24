@@ -17,6 +17,8 @@ export function LoginForm() {
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const [error, setError] = useState(searchParams.get("error") || "");
   const [loading, setLoading] = useState(false);
 
@@ -24,8 +26,14 @@ export function LoginForm() {
     event.preventDefault();
     setError("");
 
-    if (!email || !password) {
-      setError("Email and password are required");
+    const nextEmailError = email.trim()
+      ? ""
+      : "Email is required.";
+    const nextPasswordError = password ? "" : "Password is required.";
+    setEmailError(nextEmailError);
+    setPasswordError(nextPasswordError);
+
+    if (nextEmailError || nextPasswordError) {
       return;
     }
 
@@ -43,17 +51,27 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form noValidate onSubmit={onSubmit} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
         <Input
           id="email"
           type="email"
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setEmailError("");
+            setError("");
+          }}
           autoComplete="email"
-          required
+          aria-invalid={Boolean(emailError)}
+          aria-describedby={emailError ? "login-email-error" : undefined}
         />
+        {emailError ? (
+          <p id="login-email-error" className="text-sm text-destructive" role="alert">
+            {emailError}
+          </p>
+        ) : null}
       </div>
       <div className="space-y-2">
         <Label htmlFor="password">Password</Label>
@@ -61,13 +79,27 @@ export function LoginForm() {
           id="password"
           type="password"
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          onChange={(event) => {
+            setPassword(event.target.value);
+            setPasswordError("");
+            setError("");
+          }}
           autoComplete="current-password"
-          required
+          aria-invalid={Boolean(passwordError)}
+          aria-describedby={passwordError ? "login-password-error" : undefined}
         />
+        {passwordError ? (
+          <p id="login-password-error" className="text-sm text-destructive" role="alert">
+            {passwordError}
+          </p>
+        ) : null}
       </div>
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <Button type="submit" className="w-full" disabled={loading}>
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <Button type="submit" className="h-10 w-full" disabled={loading}>
         {loading ? "Signing in..." : "Sign in"}
       </Button>
       <a
@@ -76,7 +108,7 @@ export function LoginForm() {
             ? `?next=${encodeURIComponent(searchParams.get("next") || "")}`
             : ""
         }`}
-        className="inline-flex h-8 w-full items-center justify-center rounded-lg border text-sm"
+        className="inline-flex h-10 w-full items-center justify-center rounded-lg border text-sm"
       >
         Continue with Google
       </a>

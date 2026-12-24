@@ -13,6 +13,9 @@ export function RegisterForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [nameError, setNameError] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -20,16 +23,17 @@ export function RegisterForm() {
     event.preventDefault();
     setError("");
 
-    if (name.trim().length < 2) {
-      setError("Name must be at least 2 characters");
-      return;
-    }
-    if (!email) {
-      setError("Email is required");
-      return;
-    }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters");
+    const nextNameError =
+      name.trim().length < 2 ? "Name must be at least 2 characters." : "";
+    const nextEmailError = email.trim() ? "" : "Email is required.";
+    const nextPasswordError =
+      password.length < 8 ? "Password must be at least 8 characters." : "";
+
+    setNameError(nextNameError);
+    setEmailError(nextEmailError);
+    setPasswordError(nextPasswordError);
+
+    if (nextNameError || nextEmailError || nextPasswordError) {
       return;
     }
 
@@ -46,16 +50,26 @@ export function RegisterForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form noValidate onSubmit={onSubmit} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="name">Name</Label>
         <Input
           id="name"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            setNameError("");
+            setError("");
+          }}
           autoComplete="name"
-          required
+          aria-invalid={Boolean(nameError)}
+          aria-describedby={nameError ? "register-name-error" : undefined}
         />
+        {nameError ? (
+          <p id="register-name-error" className="text-sm text-destructive" role="alert">
+            {nameError}
+          </p>
+        ) : null}
       </div>
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
@@ -63,10 +77,20 @@ export function RegisterForm() {
           id="email"
           type="email"
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setEmailError("");
+            setError("");
+          }}
           autoComplete="email"
-          required
+          aria-invalid={Boolean(emailError)}
+          aria-describedby={emailError ? "register-email-error" : undefined}
         />
+        {emailError ? (
+          <p id="register-email-error" className="text-sm text-destructive" role="alert">
+            {emailError}
+          </p>
+        ) : null}
       </div>
       <div className="space-y-2">
         <Label htmlFor="password">Password</Label>
@@ -74,13 +98,33 @@ export function RegisterForm() {
           id="password"
           type="password"
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          onChange={(event) => {
+            setPassword(event.target.value);
+            setPasswordError("");
+            setError("");
+          }}
           autoComplete="new-password"
-          required
+          aria-invalid={Boolean(passwordError)}
+          aria-describedby={
+            passwordError ? "register-password-error" : "register-password-help"
+          }
         />
+        {passwordError ? (
+          <p id="register-password-error" className="text-sm text-destructive" role="alert">
+            {passwordError}
+          </p>
+        ) : (
+          <p id="register-password-help" className="text-sm text-muted-foreground">
+            Use at least 8 characters.
+          </p>
+        )}
       </div>
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <Button type="submit" className="w-full" disabled={loading}>
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <Button type="submit" className="h-10 w-full" disabled={loading}>
         {loading ? "Creating account..." : "Create account"}
       </Button>
       <p className="text-center text-sm text-muted-foreground">

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 export function Hero() {
   return (
-    <section className="relative isolate min-h-[78vh] overflow-hidden">
+    <section className="relative isolate min-h-[68vh] overflow-hidden">
       <Image
         src="/images/hero-turf.jpg"
         alt="Football turf under lights"
@@ -13,7 +13,7 @@ export function Hero() {
         className="object-cover transition-transform duration-700 hover:scale-105"
       />
       <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-background/30" />
-      <div className="relative mx-auto flex min-h-[78vh] w-full max-w-6xl flex-col justify-center px-4 py-20 sm:px-6">
+      <div className="relative mx-auto flex min-h-[68vh] w-full max-w-6xl flex-col justify-center px-4 py-16 sm:px-6">
         <p className="text-sm font-medium uppercase tracking-[0.22em] text-primary">
           Play more. Wait less.
         </p>
