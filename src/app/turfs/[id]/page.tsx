@@ -5,6 +5,7 @@ import { MapPin } from "lucide-react";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { Button } from "@/components/ui/button";
+import { TurfBookingPanel } from "@/components/bookings/turf-booking-panel";
 import { getTurfById, TurfListItem } from "@/lib/api";
 import { firstParam } from "@/lib/turf-query";
 
@@ -94,18 +95,16 @@ async function TurfDetails({
             <p className="mt-1 font-medium">{turf.owner?.name ?? "Turf owner"}</p>
           </div>
         </div>
-        {date ? (
-          <p className="text-sm text-muted-foreground">Selected date: {date}</p>
-        ) : null}
+        <TurfBookingPanel
+          turfId={turf.id}
+          pricePerHour={turf.pricePerHour}
+          initialDate={date}
+        />
         <div className="flex flex-wrap gap-3">
-          <Button disabled>Book this turf</Button>
           <Link href="/turfs">
             <Button variant="outline">Back to turfs</Button>
           </Link>
         </div>
-        <p className="text-sm text-muted-foreground">
-          Slot booking will be available in the next update. You can review the venue details now.
-        </p>
       </div>
     </article>
   );

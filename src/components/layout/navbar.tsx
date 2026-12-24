@@ -44,10 +44,20 @@ export function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           {user ? (
             <>
-              {user.role === "OWNER" || user.role === "ADMIN" ? (
-                <Link href="/owner/turfs" className="text-sm text-muted-foreground hover:text-foreground">
-                  My turfs
+              {user.role === "PLAYER" ? (
+                <Link href="/dashboard/bookings" className="text-sm text-muted-foreground hover:text-foreground">
+                  Bookings
                 </Link>
+              ) : null}
+              {user.role === "OWNER" || user.role === "ADMIN" ? (
+                <>
+                  <Link href="/owner/turfs" className="text-sm text-muted-foreground hover:text-foreground">
+                    My turfs
+                  </Link>
+                  <Link href="/owner/bookings" className="text-sm text-muted-foreground hover:text-foreground">
+                    Requests
+                  </Link>
+                </>
               ) : null}
               <Link href={getDashboardPath(user.role)}>
                 <Button>Dashboard</Button>
@@ -90,10 +100,20 @@ export function Navbar() {
             ))}
             {user ? (
               <>
-                {user.role === "OWNER" || user.role === "ADMIN" ? (
-                  <Link href="/owner/turfs" onClick={() => setOpen(false)}>
-                    My turfs
+                {user.role === "PLAYER" ? (
+                  <Link href="/dashboard/bookings" onClick={() => setOpen(false)}>
+                    Bookings
                   </Link>
+                ) : null}
+                {user.role === "OWNER" || user.role === "ADMIN" ? (
+                  <>
+                    <Link href="/owner/turfs" onClick={() => setOpen(false)}>
+                      My turfs
+                    </Link>
+                    <Link href="/owner/bookings" onClick={() => setOpen(false)}>
+                      Requests
+                    </Link>
+                  </>
                 ) : null}
                 <Link href={getDashboardPath(user.role)} onClick={() => setOpen(false)}>
                   <Button className="w-full">Dashboard</Button>

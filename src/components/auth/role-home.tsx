@@ -70,10 +70,20 @@ export function RoleHome({
       <p className="text-muted-foreground">
         Signed in as {user.name} ({user.role})
       </p>
-      {user.role === "OWNER" ? (
-        <Link href="/owner/turfs">
-          <Button>Manage turfs</Button>
+      {user.role === "PLAYER" ? (
+        <Link href="/dashboard/bookings">
+          <Button>My bookings</Button>
         </Link>
+      ) : null}
+      {user.role === "OWNER" ? (
+        <div className="flex flex-wrap gap-3">
+          <Link href="/owner/turfs">
+            <Button>Manage turfs</Button>
+          </Link>
+          <Link href="/owner/bookings">
+            <Button variant="outline">Booking requests</Button>
+          </Link>
+        </div>
       ) : null}
       <Button type="button" variant="outline" onClick={onLogout}>
         Log out
