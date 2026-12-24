@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from "lucide-react";
 import { TurfCard } from "@/components/home/turf-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +36,10 @@ export function TurfBrowser() {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(() =>
+    Boolean(initialFilters.location || initialFilters.minPrice || initialFilters.maxPrice)
+  );
+  const activeFilterCount = [filters.location, filters.minPrice, filters.maxPrice].filter(Boolean).length;
   const [error, setError] = useState("");
   const firstLoad = useRef(true);
 
@@ -112,81 +116,105 @@ export function TurfBrowser() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="size-4 text-primary" />
-            <p className="text-sm font-medium">Search & filters</p>
-          </div>
-          {(filters.q || filters.location || filters.minPrice || filters.maxPrice) && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <X className="size-3" />
-              Clear
-            </button>
-          )}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="space-y-2">
-            <Label htmlFor="browser-q">Search</Label>
+      <div className="space-y-3 rounded-2xl border border-border bg-card p-3 sm:p-4">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="browser-q"
+              aria-label="Search turfs"
               value={filters.q}
               onChange={(event) => updateFilter("q", event.target.value)}
-              placeholder="Turf name"
+              placeholder="Search turf name"
+              className="h-11 pl-9"
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="browser-location">Location</Label>
-            <Input
-              id="browser-location"
-              value={filters.location}
-              onChange={(event) => updateFilter("location", event.target.value)}
-              placeholder="Area or city"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="browser-sort">Sort</Label>
+          <div className="flex gap-3">
             <select
               id="browser-sort"
+              aria-label="Sort turfs"
               value={filters.sort}
               onChange={(event) => updateFilter("sort", event.target.value)}
-              className="h-11 w-full rounded-lg border border-input bg-transparent px-3 text-sm"
+              className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-3 text-sm sm:w-48 sm:flex-none"
             >
               <option value="newest">Newest</option>
               <option value="price_asc">Price: low to high</option>
               <option value="price_desc">Price: high to low</option>
               <option value="name">Name</option>
             </select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="browser-min">Min price</Label>
-            <Input
-              id="browser-min"
-              type="number"
-              min="0"
-              value={filters.minPrice}
-              onChange={(event) => updateFilter("minPrice", event.target.value)}
-              placeholder="0"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="browser-max">Max price</Label>
-            <Input
-              id="browser-max"
-              type="number"
-              min="0"
-              value={filters.maxPrice}
-              onChange={(event) => updateFilter("maxPrice", event.target.value)}
-              placeholder="Any"
-            />
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((value) => !value)}
+              aria-expanded={filtersOpen}
+              aria-controls="more-filters"
+              className="relative inline-flex h-11 shrink-0 items-center gap-2 rounded-lg border border-input px-3.5 text-sm transition-colors hover:bg-muted"
+            >
+              <SlidersHorizontal className="size-4 text-primary" />
+              <span className="hidden sm:inline">Filters</span>
+              {activeFilterCount > 0 ? (
+                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                  {activeFilterCount}
+                </span>
+              ) : null}
+            </button>
           </div>
         </div>
+        <div
+          id="more-filters"
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+            filtersOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-3">
+              <div className="col-span-2 space-y-1.5 sm:col-span-1">
+                <Label htmlFor="browser-location">Location</Label>
+                <Input
+                  id="browser-location"
+                  value={filters.location}
+                  onChange={(event) => updateFilter("location", event.target.value)}
+                  placeholder="Area or city"
+                  tabIndex={filtersOpen ? 0 : -1}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="browser-min">Min price</Label>
+                <Input
+                  id="browser-min"
+                  type="number"
+                  min="0"
+                  value={filters.minPrice}
+                  onChange={(event) => updateFilter("minPrice", event.target.value)}
+                  placeholder="0"
+                  tabIndex={filtersOpen ? 0 : -1}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="browser-max">Max price</Label>
+                <Input
+                  id="browser-max"
+                  type="number"
+                  min="0"
+                  value={filters.maxPrice}
+                  onChange={(event) => updateFilter("maxPrice", event.target.value)}
+                  placeholder="Any"
+                  tabIndex={filtersOpen ? 0 : -1}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+        {filters.q || filters.location || filters.minPrice || filters.maxPrice ? (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <X className="size-3" />
+            Clear all filters
+          </button>
+        ) : null}
       </div>
-
       {filters.date ? (
         <p className="text-sm text-muted-foreground">
           Showing turfs for {filters.date}. Open a turf to continue with that date.

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MapPin } from "lucide-react";
+import { Banknote, Clock, ImageOff, MapPin, UserRound } from "lucide-react";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { Button } from "@/components/ui/button";
@@ -67,10 +67,11 @@ async function TurfDetails({
       {turf.imageUrl ? (
         // Remote venue photos can come from any owner-provided URL.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={turf.imageUrl} alt="" className="h-64 w-full object-cover sm:h-80" />
+        <img src={turf.imageUrl} alt={turf.name} className="h-64 w-full object-cover sm:h-80" />
       ) : (
-        <div className="flex h-64 items-end bg-secondary p-6 sm:h-80">
-          <p className="text-sm text-muted-foreground">Photo coming soon</p>
+        <div className="flex h-36 flex-col items-center justify-center gap-2 bg-gradient-to-br from-secondary to-primary/10 text-muted-foreground sm:h-44">
+          <ImageOff className="size-7" />
+          <p className="text-xs">Photo coming soon</p>
         </div>
       )}
       <div className="space-y-5 p-6 sm:p-8">
@@ -83,20 +84,42 @@ async function TurfDetails({
         </div>
         <p className="text-muted-foreground">{turf.description}</p>
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-border bg-secondary p-4">
-            <p className="text-sm text-muted-foreground">Price</p>
-            <p className="mt-1 font-medium text-primary">৳{turf.pricePerHour} / hour</p>
-          </div>
-          <div className="rounded-2xl border border-border bg-secondary p-4">
-            <p className="text-sm text-muted-foreground">Open hours</p>
-            <p className="mt-1 font-medium">
-              {formatHour(turf.openHour)} – {formatHour(turf.closeHour)}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-secondary p-4">
-            <p className="text-sm text-muted-foreground">Hosted by</p>
-            <p className="mt-1 font-medium">{turf.owner?.name ?? "Turf owner"}</p>
-          </div>
+          {[
+            {
+              icon: Banknote,
+              label: "Price",
+              value: `৳${turf.pricePerHour} / hour`,
+              accent: true,
+            },
+            {
+              icon: Clock,
+              label: "Open hours",
+              value:
+                turf.openHour === 0 && turf.closeHour === 24
+                  ? "Open 24 hours"
+                  : `${formatHour(turf.openHour)} – ${formatHour(turf.closeHour)}`,
+              accent: false,
+            },
+            {
+              icon: UserRound,
+              label: "Hosted by",
+              value: turf.owner?.name ?? "Turf owner",
+              accent: false,
+            },
+          ].map(({ icon: Icon, label, value, accent }) => (
+            <div
+              key={label}
+              className="flex items-center gap-3 rounded-2xl border border-border bg-secondary p-4 transition-colors hover:border-primary/40"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Icon className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground">{label}</p>
+                <p className={`mt-0.5 truncate font-medium ${accent ? "text-primary" : ""}`}>{value}</p>
+              </div>
+            </div>
+          ))}
         </div>
         <TurfBookingModal
           turfId={turf.id}

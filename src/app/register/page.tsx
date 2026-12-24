@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { RegisterForm } from "@/components/auth/register-form";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
@@ -13,7 +14,9 @@ export default function RegisterPage() {
             <CardTitle>Create your TurfBook account</CardTitle>
           </CardHeader>
           <CardContent>
-            <RegisterForm />
+            <Suspense fallback={<p className="text-sm text-muted-foreground">Loading form...</p>}>
+              <RegisterForm />
+            </Suspense>
           </CardContent>
         </Card>
       </main>

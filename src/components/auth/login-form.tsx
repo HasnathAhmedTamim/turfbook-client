@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useRedirectIfSignedIn } from "@/components/auth/use-redirect-if-signed-in";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +22,8 @@ export function LoginForm() {
   const [passwordError, setPasswordError] = useState("");
   const [error, setError] = useState(searchParams.get("error") || "");
   const [loading, setLoading] = useState(false);
+
+  useRedirectIfSignedIn();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
