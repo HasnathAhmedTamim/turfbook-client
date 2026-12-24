@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { getHealth } from "@/lib/api";
 
@@ -46,8 +47,20 @@ export default function Home() {
       >
         <HealthStatus />
       </Suspense>
-      <div>
+      <div className="flex flex-wrap gap-3">
         <Button type="button">Browse turfs</Button>
+        <Link
+          href="/login"
+          className="inline-flex h-8 items-center justify-center rounded-lg border px-3 text-sm"
+        >
+          Sign in
+        </Link>
+        <Link
+          href="/register"
+          className="inline-flex h-8 items-center justify-center rounded-lg border px-3 text-sm"
+        >
+          Register
+        </Link>
       </div>
     </main>
   );
