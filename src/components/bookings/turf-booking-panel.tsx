@@ -198,13 +198,16 @@ export function TurfBookingPanel({
               endHour !== null &&
               slot.startHour >= startHour &&
               slot.endHour <= endHour;
+            const now = new Date();
+            const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+            const passed = !slot.available && date === today && slot.startHour <= now.getHours();
             return (
               <button
                 key={slot.startHour}
                 type="button"
                 disabled={!slot.available}
                 onClick={() => selectSlot(slot)}
-                className={`whitespace-nowrap rounded-lg border px-2 py-2 text-xs transition-all duration-200 active:scale-95 sm:text-[13px] ${
+                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border px-1.5 py-2 text-xs leading-tight transition-all duration-200 active:scale-95 sm:text-[13px] ${
                   selected
                     ? "border-primary bg-primary text-primary-foreground"
                     : slot.available
@@ -212,8 +215,14 @@ export function TurfBookingPanel({
                       : "border-border bg-card text-muted-foreground opacity-60"
                 }`}
               >
-                {formatHour(slot.startHour)} – {formatHour(slot.endHour)}
-                {!slot.available ? " · Booked" : ""}
+                <span className="whitespace-nowrap">
+                  {formatHour(slot.startHour)} – {formatHour(slot.endHour)}
+                </span>
+                {!slot.available ? (
+                  <span className="text-[10px] uppercase tracking-wide">
+                    {passed ? "Passed" : "Booked"}
+                  </span>
+                ) : null}
               </button>
             );
           })}
