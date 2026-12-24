@@ -2,6 +2,33 @@
 
 Next.js App Router frontend for TurfBook.
 
+## Problem
+Booking a sports turf in Dhaka usually means phone calls and chat messages, with double bookings and no payment record. TurfBook lets players browse turfs, pick an hourly slot, pay online and track the booking, while owners approve or decline requests and admins oversee everything.
+
+## Roles
+| Role | Lands on | Can do |
+|---|---|---|
+| Player | `/dashboard` | Browse turfs, book an hourly slot, pay with Stripe, view/cancel own bookings |
+| Owner | `/owner` | Create/edit/delete own turfs, approve or decline booking requests |
+| Admin | `/admin` | View all users, change roles, block users, see all payments and system stats |
+
+## Live links
+- Client: https://turfbook-client-ten.vercel.app
+- Server: <ADD RENDER URL>
+- Client repo: https://github.com/HasnathAhmedTamim/turfbook-client
+- Server repo: https://github.com/HasnathAhmedTamim/turfbook-server
+
+## Test logins (password `Test1234!`)
+- Player: `player@turfbook.test`
+- Owner: `owner@turfbook.test`
+- Admin: `admin@turfbook.test`
+
+## Where the JWT is stored, and why
+The server signs a JWT on login and sets it in an `HttpOnly`, `Secure`, `SameSite` cookie. JavaScript cannot read an HttpOnly cookie, so an XSS bug cannot steal the token, which is the risk with `localStorage`. Because cookies are sent automatically, state-changing requests also need a CSRF token (double-submit cookie plus `x-csrf-token` header). All secrets live in environment variables.
+
+## Design decision: Next.js proxy (BFF) in front of Express
+The browser only talks to the Next.js `/api/*` route, which forwards to Express. This keeps the auth cookie first-party on the Vercel domain (no cross-site cookie problems), avoids CORS, and hides the real API URL. The trade-off is one extra hop per request.
+
 ## Features
 
 - Dark, responsive sports-booking experience
