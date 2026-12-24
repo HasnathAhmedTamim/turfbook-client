@@ -53,7 +53,10 @@ export type TurfSlot = {
 };
 
 export function formatHour(hour: number) {
-  return `${String(hour).padStart(2, "0")}:00`;
+  const normalized = hour % 24;
+  const period = normalized >= 12 ? "PM" : "AM";
+  const displayHour = normalized === 0 ? 12 : normalized > 12 ? normalized - 12 : normalized;
+  return `${displayHour}:00 ${period}`;
 }
 
 export function bookingStatusLabel(status: BookingStatus) {

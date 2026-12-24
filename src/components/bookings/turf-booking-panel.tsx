@@ -6,6 +6,7 @@ import { CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUser } from "@/lib/auth";
 import {
   createBooking,
@@ -180,7 +181,11 @@ export function TurfBookingPanel({
         ) : null}
       </div>
       {loadingSlots ? (
-        <p className="text-sm text-muted-foreground">Loading available slots...</p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Loading available slots">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <Skeleton key={index} className="h-10" />
+          ))}
+        </div>
       ) : null}
       {date && !loadingSlots && visibleSlots.length === 0 && !error ? (
         <p className="text-sm text-muted-foreground">No slots are available for this date.</p>

@@ -14,6 +14,11 @@ import {
   paymentStatusLabel,
   startCheckout,
 } from "@/lib/bookings";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Pagination } from "@/components/ui/pagination";
+import { DashboardSkeleton } from "@/components/ui/skeleton";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { AuthUser } from "@/lib/auth";
 
 export function PlayerBookingList() {
   const router = useRouter();
@@ -24,6 +29,9 @@ export function PlayerBookingList() {
   const [loading, setLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState("");
   const [payingId, setPayingId] = useState("");
+  const [cancelTarget, setCancelTarget] = useState<BookingItem | null>(null);
+  const [page, setPage] = useState(1);
+  const [playerUser, setPlayerUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -37,6 +45,7 @@ export function PlayerBookingList() {
           router.replace(getDashboardPath(user.role));
           return;
         }
+        setPlayerUser(user);
         const data = await getMyBookings();
         setBookings(data.bookings);
       } catch (err) {
@@ -50,16 +59,20 @@ export function PlayerBookingList() {
   }, [router]);
 
   async function onCancel(id: string) {
-    const confirmed = window.confirm("Cancel this booking?");
-    if (!confirmed) return;
+    const booking = bookings.find((item) => item.id === id);
+    setCancelTarget(booking ?? null);
+  }
 
-    setCancellingId(id);
+  async function confirmCancel() {
+    if (!cancelTarget) return;
+    setCancellingId(cancelTarget.id);
     setError("");
     try {
-      const data = await cancelBooking(id);
+      const data = await cancelBooking(cancelTarget.id);
       setBookings((current) =>
-        current.map((booking) => (booking.id === id ? data.booking : booking))
+        current.map((booking) => (booking.id === cancelTarget.id ? data.booking : booking))
       );
+      setCancelTarget(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not cancel this booking");
     } finally {
@@ -89,10 +102,19 @@ export function PlayerBookingList() {
   }
 
   if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading your bookings...</p>;
+    return (
+      <DashboardShell user={{ id: "", name: "Player", email: "", role: "PLAYER" }}>
+        <DashboardSkeleton />
+      </DashboardShell>
+    );
   }
 
+  const pageSize = 6;
+  const totalPages = Math.max(1, Math.ceil(bookings.length / pageSize));
+  const pagedBookings = bookings.slice((page - 1) * pageSize, page * pageSize);
+
   return (
+    <DashboardShell user={playerUser ?? { id: "", name: "TurfBook Player", email: "", role: "PLAYER" }}>
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-semibold">My bookings</h1>
@@ -124,7 +146,7 @@ export function PlayerBookingList() {
         </div>
       ) : (
         <div className="space-y-4">
-          {bookings.map((booking) => {
+          {pagedBookings.map((booking) => {
             const canPay =
               booking.status === "PENDING_PAYMENT" || booking.status === "PAYMENT_FAILED";
             const canCancel =
@@ -179,6 +201,18 @@ export function PlayerBookingList() {
           })}
         </div>
       )}
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        title={`Cancel ${cancelTarget?.turf.name ?? "this booking"}?`}
+        description="The held slot may become available to another player after cancellation."
+        confirmLabel="Cancel booking"
+        destructive
+        loading={Boolean(cancelTarget && cancellingId === cancelTarget.id)}
+        onConfirm={confirmCancel}
+        onClose={() => setCancelTarget(null)}
+      />
     </div>
+    </DashboardShell>
   );
 }

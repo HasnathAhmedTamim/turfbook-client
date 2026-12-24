@@ -12,6 +12,10 @@ import {
   formatHour,
   getOwnerBookings,
 } from "@/lib/bookings";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Pagination } from "@/components/ui/pagination";
+import { DashboardSkeleton } from "@/components/ui/skeleton";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
 
 export function OwnerBookingList() {
   const router = useRouter();
@@ -19,6 +23,9 @@ export function OwnerBookingList() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState("");
+  const [declineTarget, setDeclineTarget] = useState<BookingItem | null>(null);
+  const [page, setPage] = useState(1);
+  const [ownerUser, setOwnerUser] = useState<{ id: string; name: string; email: string; role: "OWNER" | "ADMIN" } | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -32,6 +39,11 @@ export function OwnerBookingList() {
           router.replace(getDashboardPath(user.role));
           return;
         }
+        setOwnerUser(
+          user.role === "OWNER"
+            ? { id: user.id, name: user.name, email: user.email, role: "OWNER" }
+            : { id: user.id, name: user.name, email: user.email, role: "ADMIN" }
+        );
         const data = await getOwnerBookings();
         setBookings(data.bookings);
       } catch (err) {
@@ -60,16 +72,20 @@ export function OwnerBookingList() {
   }
 
   async function onDecline(id: string) {
-    const confirmed = window.confirm("Decline this booking request?");
-    if (!confirmed) return;
+    const booking = bookings.find((item) => item.id === id);
+    setDeclineTarget(booking ?? null);
+  }
 
-    setActingId(id);
+  async function confirmDecline() {
+    if (!declineTarget) return;
+    setActingId(declineTarget.id);
     setError("");
     try {
-      const data = await declineBooking(id);
+      const data = await declineBooking(declineTarget.id);
       setBookings((current) =>
-        current.map((booking) => (booking.id === id ? data.booking : booking))
+        current.map((booking) => (booking.id === declineTarget.id ? data.booking : booking))
       );
+      setDeclineTarget(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not decline this booking");
     } finally {
@@ -78,10 +94,19 @@ export function OwnerBookingList() {
   }
 
   if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading booking requests...</p>;
+    return (
+      <DashboardShell user={{ id: "", name: "Turf owner", email: "", role: "OWNER" }}>
+        <DashboardSkeleton />
+      </DashboardShell>
+    );
   }
 
+  const pageSize = 6;
+  const totalPages = Math.max(1, Math.ceil(bookings.length / pageSize));
+  const pagedBookings = bookings.slice((page - 1) * pageSize, page * pageSize);
+
   return (
+    <DashboardShell user={ownerUser ?? { id: "", name: "Turf owner", email: "", role: "OWNER" }}>
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-semibold">Booking requests</h1>
@@ -103,7 +128,7 @@ export function OwnerBookingList() {
         </div>
       ) : (
         <div className="space-y-4">
-          {bookings.map((booking) => {
+          {pagedBookings.map((booking) => {
             const canApprove =
               booking.status === "PENDING_APPROVAL" || booking.status === "PAID";
             const canDecline =
@@ -157,6 +182,18 @@ export function OwnerBookingList() {
           })}
         </div>
       )}
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+      <ConfirmDialog
+        open={Boolean(declineTarget)}
+        title={`Decline ${declineTarget?.turf.name ?? "this request"}?`}
+        description="The booking will be cancelled and the held slot will become available."
+        confirmLabel="Decline request"
+        destructive
+        loading={Boolean(declineTarget && actingId === declineTarget.id)}
+        onConfirm={confirmDecline}
+        onClose={() => setDeclineTarget(null)}
+      />
     </div>
+    </DashboardShell>
   );
 }

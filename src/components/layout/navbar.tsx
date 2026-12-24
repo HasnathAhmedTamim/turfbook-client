@@ -59,8 +59,17 @@ export function Navbar() {
                   </Link>
                 </>
               ) : null}
-              <Link href={getDashboardPath(user.role)}>
-                <Button>Dashboard</Button>
+              <Link
+                href={getDashboardPath(user.role)}
+                className="flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 transition-colors hover:border-primary/40"
+              >
+                <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                  {initials(user.name)}
+                </span>
+                <span className="max-w-24 truncate text-sm font-medium">{user.name}</span>
+                <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                  {user.role}
+                </span>
               </Link>
             </>
           ) : (
@@ -100,6 +109,15 @@ export function Navbar() {
             ))}
             {user ? (
               <>
+                <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
+                  <span className="flex size-9 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                    {initials(user.name)}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{user.name}</p>
+                    <p className="text-xs text-muted-foreground">{user.role}</p>
+                  </div>
+                </div>
                 {user.role === "PLAYER" ? (
                   <Link href="/dashboard/bookings" onClick={() => setOpen(false)}>
                     Bookings
@@ -134,4 +152,13 @@ export function Navbar() {
       ) : null}
     </header>
   );
+}
+
+function initials(name: string) {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 }

@@ -7,6 +7,10 @@ import { Button } from "@/components/ui/button";
 import { AuthUser, getCurrentUser, getDashboardPath } from "@/lib/auth";
 import { TurfListItem } from "@/lib/api";
 import { deleteTurf, getMyTurfs } from "@/lib/turfs";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Pagination } from "@/components/ui/pagination";
+import { DashboardSkeleton } from "@/components/ui/skeleton";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
 
 export function OwnerTurfList() {
   const router = useRouter();
@@ -15,6 +19,8 @@ export function OwnerTurfList() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<TurfListItem | null>(null);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     async function load() {
@@ -42,14 +48,18 @@ export function OwnerTurfList() {
   }, [router]);
 
   async function onDelete(id: string) {
-    const confirmed = window.confirm("Delete this turf? This cannot be undone.");
-    if (!confirmed) return;
+    const turf = turfs.find((item) => item.id === id);
+    setDeleteTarget(turf ?? null);
+  }
 
-    setDeletingId(id);
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeletingId(deleteTarget.id);
     setError("");
     try {
-      await deleteTurf(id);
-      setTurfs((current) => current.filter((turf) => turf.id !== id));
+      await deleteTurf(deleteTarget.id);
+      setTurfs((current) => current.filter((turf) => turf.id !== deleteTarget.id));
+      setDeleteTarget(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete this turf");
     } finally {
@@ -58,14 +68,23 @@ export function OwnerTurfList() {
   }
 
   if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading your turfs...</p>;
+    return (
+      <DashboardShell user={{ id: "", name: "Turf owner", email: "", role: "OWNER" }}>
+        <DashboardSkeleton />
+      </DashboardShell>
+    );
   }
 
   if (!user && !error) {
     return null;
   }
 
+  const pageSize = 6;
+  const totalPages = Math.max(1, Math.ceil(turfs.length / pageSize));
+  const pagedTurfs = turfs.slice((page - 1) * pageSize, page * pageSize);
+
   return (
+    <DashboardShell user={user!}>
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -92,7 +111,7 @@ export function OwnerTurfList() {
         </div>
       ) : (
         <div className="space-y-4">
-          {turfs.map((turf) => (
+          {pagedTurfs.map((turf) => (
             <article
               key={turf.id}
               className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between"
@@ -125,6 +144,18 @@ export function OwnerTurfList() {
           ))}
         </div>
       )}
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={`Delete ${deleteTarget?.name ?? "this turf"}?`}
+        description="This action cannot be undone. Existing bookings may prevent deletion."
+        confirmLabel="Delete turf"
+        destructive
+        loading={Boolean(deleteTarget && deletingId === deleteTarget.id)}
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
+    </DashboardShell>
   );
 }

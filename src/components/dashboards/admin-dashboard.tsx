@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DashboardSkeleton } from "@/components/ui/skeleton";
+import { Pagination } from "@/components/ui/pagination";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getCurrentUser, getDashboardPath, logoutAccount } from "@/lib/auth";
+import { AuthUser } from "@/lib/auth";
 import {
   AdminDashboard as AdminDashboardData,
   AdminPayment,
@@ -23,6 +28,13 @@ export function AdminDashboard() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState("");
+  const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
+  const [blockOpen, setBlockOpen] = useState(false);
+  const [userPage, setUserPage] = useState(1);
+  const [paymentPage, setPaymentPage] = useState(1);
+  const [adminAccount, setAdminAccount] = useState<AuthUser | null>(null);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -36,6 +48,7 @@ export function AdminDashboard() {
           router.replace(getDashboardPath(user.role));
           return;
         }
+        setAdminAccount(user);
         const [dashboard, adminUsers, adminPayments] = await Promise.all([
           getAdminDashboard(),
           getAdminUsers(),
@@ -68,11 +81,20 @@ export function AdminDashboard() {
   }
 
   async function onBlockChange(user: AdminUser) {
+    setAdminUser(user);
+    setBlockOpen(true);
+  }
+
+  async function confirmBlockChange() {
+    if (!adminUser) return;
+    const user = adminUser;
     setActingId(user.id);
     setError("");
     try {
       const updated = await updateAdminUserBlock(user.id, !user.isBlocked);
       setUsers((current) => current.map((item) => item.id === user.id ? updated : item));
+      setBlockOpen(false);
+      setAdminUser(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update account");
     } finally {
@@ -81,18 +103,44 @@ export function AdminDashboard() {
   }
 
   async function onLogout() {
-    await logoutAccount();
-    router.replace("/login");
-    router.refresh();
+    setLoggingOut(true);
+    try {
+      await logoutAccount();
+      router.replace("/login");
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
+      setLogoutOpen(false);
+    }
   }
 
-  if (loading) return <p className="text-sm text-muted-foreground">Loading admin dashboard...</p>;
+  if (loading) {
+    return (
+      <div className="min-h-screen lg:flex">
+        <aside className="hidden w-64 border-r border-border bg-card/40 lg:block" />
+        <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">
+          <DashboardSkeleton />
+        </main>
+      </div>
+    );
+  }
+
+  const userPageSize = 8;
+  const paymentPageSize = 6;
+  const userTotalPages = Math.max(1, Math.ceil(users.length / userPageSize));
+  const paymentTotalPages = Math.max(1, Math.ceil(payments.length / paymentPageSize));
+  const pagedUsers = users.slice((userPage - 1) * userPageSize, userPage * userPageSize);
+  const pagedPayments = payments.slice(
+    (paymentPage - 1) * paymentPageSize,
+    paymentPage * paymentPageSize
+  );
 
   return (
+    <DashboardShell user={adminAccount ?? { id: "", name: "Administrator", email: "", role: "ADMIN" }}>
     <div className="space-y-8">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-3xl font-semibold">Admin dashboard</h1>
-        <Button type="button" variant="outline" onClick={onLogout}>Log out</Button>
+        <Button type="button" variant="outline" onClick={() => setLogoutOpen(true)}>Log out</Button>
       </div>
       {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
 
@@ -125,7 +173,7 @@ export function AdminDashboard() {
               </tr>
             </thead>
             <tbody>
-              {users.map((user) => (
+              {pagedUsers.map((user) => (
                 <tr key={user.id} className="border-b border-border last:border-0">
                   <td className="px-4 py-3 font-medium">{user.name}</td>
                   <td className="px-4 py-3 text-muted-foreground">{user.email}</td>
@@ -156,6 +204,7 @@ export function AdminDashboard() {
           </table>
         </div>
       </section>
+      <Pagination page={userPage} totalPages={userTotalPages} onPageChange={setUserPage} />
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">Payments</h2>
@@ -165,7 +214,7 @@ export function AdminDashboard() {
           </p>
         ) : (
           <div className="space-y-3">
-            {payments.map((payment) => (
+            {pagedPayments.map((payment) => (
               <article key={payment.id} className="rounded-2xl border border-border bg-card p-5">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -183,6 +232,39 @@ export function AdminDashboard() {
           </div>
         )}
       </section>
+      <Pagination
+        page={paymentPage}
+        totalPages={paymentTotalPages}
+        onPageChange={setPaymentPage}
+      />
+      <ConfirmDialog
+        open={blockOpen}
+        title={adminUser?.isBlocked ? "Unblock this user?" : "Block this user?"}
+        description={
+          adminUser?.isBlocked
+            ? "This user will regain access to TurfBook."
+            : "This user will lose access to TurfBook until they are unblocked."
+        }
+        confirmLabel={adminUser?.isBlocked ? "Unblock" : "Block"}
+        destructive={!adminUser?.isBlocked}
+        loading={Boolean(adminUser && actingId === adminUser.id)}
+        onConfirm={confirmBlockChange}
+        onClose={() => {
+          setBlockOpen(false);
+          setAdminUser(null);
+        }}
+      />
+      <ConfirmDialog
+        open={logoutOpen}
+        title="Log out of TurfBook?"
+        description="You will need to sign in again to access the admin dashboard."
+        confirmLabel="Log out"
+        destructive
+        loading={loggingOut}
+        onConfirm={onLogout}
+        onClose={() => setLogoutOpen(false)}
+      />
     </div>
+    </DashboardShell>
   );
 }

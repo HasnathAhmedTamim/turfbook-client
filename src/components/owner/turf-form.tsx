@@ -33,6 +33,13 @@ function toForm(turf?: TurfListItem): TurfFormInput {
   };
 }
 
+function formatHour(hour: number) {
+  if (hour === 24) return "12:00 AM (next day)";
+  const period = hour >= 12 ? "PM" : "AM";
+  const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+  return `${displayHour}:00 ${period}`;
+}
+
 export function TurfForm({ turf }: { turf?: TurfListItem }) {
   const router = useRouter();
   const [form, setForm] = useState<TurfFormInput>(toForm(turf));
@@ -154,28 +161,39 @@ export function TurfForm({ turf }: { turf?: TurfListItem }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="openHour">Open hour</Label>
-          <Input
+          <select
             id="openHour"
-            type="number"
-            min="0"
-            max="23"
             value={form.openHour}
             onChange={(event) => updateField("openHour", event.target.value)}
             aria-invalid={Boolean(errors.openHour)}
-          />
+            className="h-11 w-full rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {Array.from({ length: 24 }).map((_, hour) => (
+              <option key={hour} value={hour}>
+                {formatHour(hour)}
+              </option>
+            ))}
+          </select>
           {errors.openHour ? <p className="text-sm text-destructive">{errors.openHour}</p> : null}
         </div>
         <div className="space-y-2">
           <Label htmlFor="closeHour">Close hour</Label>
-          <Input
+          <select
             id="closeHour"
-            type="number"
-            min="1"
-            max="24"
             value={form.closeHour}
             onChange={(event) => updateField("closeHour", event.target.value)}
             aria-invalid={Boolean(errors.closeHour)}
-          />
+            className="h-11 w-full rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {Array.from({ length: 24 }).map((_, index) => {
+              const hour = index + 1;
+              return (
+                <option key={hour} value={hour}>
+                  {formatHour(hour)}
+                </option>
+              );
+            })}
+          </select>
           {errors.closeHour ? <p className="text-sm text-destructive">{errors.closeHour}</p> : null}
         </div>
       </div>

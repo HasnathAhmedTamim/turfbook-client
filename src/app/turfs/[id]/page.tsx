@@ -5,7 +5,7 @@ import { MapPin } from "lucide-react";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { Button } from "@/components/ui/button";
-import { TurfBookingPanel } from "@/components/bookings/turf-booking-panel";
+import { TurfBookingModal } from "@/components/bookings/turf-booking-modal";
 import { getTurfById, TurfListItem } from "@/lib/api";
 import { firstParam } from "@/lib/turf-query";
 
@@ -15,7 +15,10 @@ type TurfDetailsPageProps = {
 };
 
 function formatHour(hour: number) {
-  return `${String(hour).padStart(2, "0")}:00`;
+  if (hour === 24) return "12:00 AM";
+  const period = hour >= 12 ? "PM" : "AM";
+  const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+  return `${displayHour}:00 ${period}`;
 }
 
 async function loadTurf(id: string): Promise<
@@ -95,7 +98,7 @@ async function TurfDetails({
             <p className="mt-1 font-medium">{turf.owner?.name ?? "Turf owner"}</p>
           </div>
         </div>
-        <TurfBookingPanel
+        <TurfBookingModal
           turfId={turf.id}
           pricePerHour={turf.pricePerHour}
           initialDate={date}
