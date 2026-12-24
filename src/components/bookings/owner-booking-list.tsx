@@ -137,7 +137,7 @@ export function OwnerBookingList({ scope = "owner" }: { scope?: "owner" | "admin
         />
       ) : (
         <>
-          <Table minWidth={860}>
+          <Table minWidth={980}>
             <THead>
               <Th>Turf</Th>
               <Th>Player</Th>
@@ -169,8 +169,8 @@ export function OwnerBookingList({ scope = "owner" }: { scope?: "owner" | "admin
                       <p className="text-xs text-muted-foreground">{booking.player.email}</p>
                     </Td>
                     <Td>
-                      <p>{booking.date}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="whitespace-nowrap">{booking.date}</p>
+                      <p className="whitespace-nowrap text-xs text-muted-foreground">
                         {formatHour(booking.startHour)} – {formatHour(booking.endHour)}
                       </p>
                     </Td>

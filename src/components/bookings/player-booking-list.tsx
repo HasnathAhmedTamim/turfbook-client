@@ -135,8 +135,8 @@ export function PlayerBookingList() {
                       </p>
                     </Td>
                     <Td>
-                      <p>{booking.date}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="whitespace-nowrap">{booking.date}</p>
+                      <p className="whitespace-nowrap text-xs text-muted-foreground">
                         {formatHour(booking.startHour)} – {formatHour(booking.endHour)}
                       </p>
                     </Td>

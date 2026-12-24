@@ -159,8 +159,8 @@ export function RoleDashboard({ role }: { role: "PLAYER" | "OWNER" }) {
                       <Td className="font-medium">{booking.turf.name}</Td>
                       {!isPlayer ? <Td>{booking.player?.name}</Td> : null}
                       <Td>
-                        <p>{booking.date}</p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="whitespace-nowrap">{booking.date}</p>
+                        <p className="whitespace-nowrap text-xs text-muted-foreground">
                           {formatHour(booking.startHour)} – {formatHour(booking.endHour)}
                         </p>
                       </Td>

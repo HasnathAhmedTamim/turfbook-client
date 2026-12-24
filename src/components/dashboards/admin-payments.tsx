@@ -75,8 +75,8 @@ export function AdminPayments() {
                     <p className="text-xs text-muted-foreground">{payment.booking.player.email}</p>
                   </Td>
                   <Td>
-                    <p>{payment.booking.date}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="whitespace-nowrap">{payment.booking.date}</p>
+                    <p className="whitespace-nowrap text-xs text-muted-foreground">
                       {formatHour(payment.booking.startHour)} – {formatHour(payment.booking.endHour)}
                     </p>
                   </Td>
