@@ -1,71 +1,84 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FilterSelect } from "@/components/turfs/filter-select";
 import { TurfSearchParams } from "@/lib/turf-query";
 
-const selectClassName =
-  "h-10 w-full rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+const sortOptions = [
+  { value: "newest", label: "Newest" },
+  { value: "price_asc", label: "Price: low to high" },
+  { value: "price_desc", label: "Price: high to low" },
+  { value: "name", label: "Name" },
+];
 
 export function TurfFilters({ params }: { params: TurfSearchParams }) {
   return (
     <form
       method="get"
       action="/turfs"
-      className="grid gap-4 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3"
+      className="space-y-4 rounded-2xl border border-border bg-card p-5"
     >
       {params.date ? <input type="hidden" name="date" value={params.date} /> : null}
-      <div className="space-y-2">
-        <Label htmlFor="q">Search</Label>
-        <Input id="q" name="q" defaultValue={params.q} placeholder="Turf name or keyword" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-2">
+          <Label htmlFor="q">Search</Label>
+          <Input id="q" name="q" defaultValue={params.q} placeholder="Turf name or keyword" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="location">Location</Label>
+          <Input
+            id="location"
+            name="location"
+            defaultValue={params.location}
+            placeholder="Area or city"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="sort">Sort</Label>
+          <FilterSelect
+            id="sort"
+            name="sort"
+            defaultValue={params.sort || "newest"}
+            options={sortOptions}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="minPrice">Min price</Label>
+          <Input
+            id="minPrice"
+            name="minPrice"
+            type="number"
+            min="0"
+            step="1"
+            defaultValue={params.minPrice}
+            placeholder="0"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="maxPrice">Max price</Label>
+          <Input
+            id="maxPrice"
+            name="maxPrice"
+            type="number"
+            min="0"
+            step="1"
+            defaultValue={params.maxPrice}
+            placeholder="Any"
+          />
+        </div>
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="location">Location</Label>
-        <Input
-          id="location"
-          name="location"
-          defaultValue={params.location}
-          placeholder="Area or city"
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="sort">Sort</Label>
-        <select id="sort" name="sort" defaultValue={params.sort || "newest"} className={selectClassName}>
-          <option value="newest">Newest</option>
-          <option value="price_asc">Price: low to high</option>
-          <option value="price_desc">Price: high to low</option>
-          <option value="name">Name</option>
-        </select>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="minPrice">Min price</Label>
-        <Input
-          id="minPrice"
-          name="minPrice"
-          type="number"
-          min="0"
-          step="1"
-          defaultValue={params.minPrice}
-          placeholder="0"
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="maxPrice">Max price</Label>
-        <Input
-          id="maxPrice"
-          name="maxPrice"
-          type="number"
-          min="0"
-          step="1"
-          defaultValue={params.maxPrice}
-          placeholder="Any"
-        />
-      </div>
-      <div className="flex items-end gap-3">
-        <Button type="submit" className="h-10">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <Button type="submit" className="h-10 w-full sm:w-auto">
           Apply filters
         </Button>
-        <Link href="/turfs" className="text-sm text-muted-foreground hover:text-foreground">
+        <Link
+          href="/turfs"
+          className={buttonVariants({
+            variant: "outline",
+            className: "h-10 w-full sm:w-auto",
+          })}
+        >
           Clear
         </Link>
       </div>
