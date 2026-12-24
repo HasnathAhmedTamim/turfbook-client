@@ -2,28 +2,27 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { CalendarX2, CreditCard, Loader2, MapPin, Search, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getCurrentUser, getDashboardPath } from "@/lib/auth";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Actions, Table, TableSkeleton, Td, Th, THead, Tr } from "@/components/ui/data-table";
+import { IconButton } from "@/components/ui/icon-button";
+import { EmptyState, ErrorNote, InfoNote, PageHeader } from "@/components/ui/page-kit";
+import { Pagination } from "@/components/ui/pagination";
+import { BookingStatusBadge, PaymentStatusBadge } from "@/components/ui/status-badge";
 import {
   BookingItem,
-  bookingStatusLabel,
   cancelBooking,
   formatHour,
   getMyBookings,
-  paymentStatusLabel,
   startCheckout,
 } from "@/lib/bookings";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Pagination } from "@/components/ui/pagination";
-import { DashboardSkeleton } from "@/components/ui/skeleton";
-import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { AuthUser } from "@/lib/auth";
+
+const PAGE_SIZE = 8;
 
 export function PlayerBookingList() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const paymentCancelled = searchParams.get("payment") === "cancelled";
+  const paymentCancelled = useSearchParams().get("payment") === "cancelled";
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -31,37 +30,13 @@ export function PlayerBookingList() {
   const [payingId, setPayingId] = useState("");
   const [cancelTarget, setCancelTarget] = useState<BookingItem | null>(null);
   const [page, setPage] = useState(1);
-  const [playerUser, setPlayerUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
-    async function load() {
-      try {
-        const user = await getCurrentUser();
-        if (!user) {
-          router.replace("/login?next=/dashboard/bookings");
-          return;
-        }
-        if (user.role !== "PLAYER") {
-          router.replace(getDashboardPath(user.role));
-          return;
-        }
-        setPlayerUser(user);
-        const data = await getMyBookings();
-        setBookings(data.bookings);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not load your bookings");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    void load();
-  }, [router]);
-
-  async function onCancel(id: string) {
-    const booking = bookings.find((item) => item.id === id);
-    setCancelTarget(booking ?? null);
-  }
+    getMyBookings()
+      .then((data) => setBookings(data.bookings))
+      .catch((err) => setError(err instanceof Error ? err.message : "Could not load your bookings"))
+      .finally(() => setLoading(false));
+  }, []);
 
   async function confirmCancel() {
     if (!cancelTarget) return;
@@ -69,12 +44,11 @@ export function PlayerBookingList() {
     setError("");
     try {
       const data = await cancelBooking(cancelTarget.id);
-      setBookings((current) =>
-        current.map((booking) => (booking.id === cancelTarget.id ? data.booking : booking))
-      );
+      setBookings((current) => current.map((b) => (b.id === cancelTarget.id ? data.booking : b)));
       setCancelTarget(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not cancel this booking");
+      setCancelTarget(null);
     } finally {
       setCancellingId("");
     }
@@ -90,9 +64,7 @@ export function PlayerBookingList() {
         return;
       }
       if (data.booking) {
-        setBookings((current) =>
-          current.map((booking) => (booking.id === id ? data.booking! : booking))
-        );
+        setBookings((current) => current.map((b) => (b.id === id ? data.booking! : b)));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start payment");
@@ -101,107 +73,112 @@ export function PlayerBookingList() {
     }
   }
 
-  if (loading) {
-    return (
-      <DashboardShell user={{ id: "", name: "Player", email: "", role: "PLAYER" }}>
-        <DashboardSkeleton />
-      </DashboardShell>
-    );
-  }
-
-  const pageSize = 6;
-  const totalPages = Math.max(1, Math.ceil(bookings.length / pageSize));
-  const pagedBookings = bookings.slice((page - 1) * pageSize, page * pageSize);
+  const totalPages = Math.max(1, Math.ceil(bookings.length / PAGE_SIZE));
+  const paged = bookings.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
-    <DashboardShell user={playerUser ?? { id: "", name: "TurfBook Player", email: "", role: "PLAYER" }}>
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold">My bookings</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Review held slots, pay for a booking, and cancel if your plan changes.
-        </p>
-      </div>
+    <>
+      <PageHeader
+        title="My bookings"
+        description="Pay for held slots, track approval and cancel if your plan changes."
+        actions={
+          <Link href="/turfs">
+            <Button>
+              <Search /> Find a turf
+            </Button>
+          </Link>
+        }
+      />
+
       {paymentCancelled ? (
-        <p className="text-sm text-muted-foreground" role="status">
-          Payment was cancelled. Your slot is still held, and you can pay again.
-        </p>
+        <InfoNote>Payment was cancelled. Your slot is still held, so you can pay again.</InfoNote>
       ) : null}
-      {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {bookings.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
-          <p className="font-medium">You have no bookings yet</p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Find a turf and hold a free hour to get started.
-          </p>
-          <div className="mt-4">
+      <ErrorNote message={error} />
+
+      {loading ? (
+        <TableSkeleton />
+      ) : bookings.length === 0 ? (
+        <EmptyState
+          icon={CalendarX2}
+          title="You have no bookings yet"
+          description="Find a turf and hold a free hour to get started."
+          action={
             <Link href="/turfs">
               <Button>Browse turfs</Button>
             </Link>
-          </div>
-        </div>
+          }
+        />
       ) : (
-        <div className="space-y-4">
-          {pagedBookings.map((booking) => {
-            const canPay =
-              booking.status === "PENDING_PAYMENT" || booking.status === "PAYMENT_FAILED";
-            const canCancel =
-              booking.status !== "CANCELLED" && booking.status !== "COMPLETED";
-
-            return (
-              <article
-                key={booking.id}
-                className="rounded-2xl border border-border bg-card p-5"
-              >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <h2 className="text-lg font-semibold">{booking.turf.name}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {booking.turf.location} · {booking.date} · {formatHour(booking.startHour)} –{" "}
-                      {formatHour(booking.endHour)}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      ৳{booking.totalPrice} · {bookingStatusLabel(booking.status)}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {paymentStatusLabel(booking.payment?.status)}
-                    </p>
-                    {booking.status === "PAYMENT_FAILED" ? (
-                      <p className="mt-2 text-sm text-destructive">
-                        Payment failed. You can try again if the slot is still free.
+        <>
+          <Table minWidth={760}>
+            <THead>
+              <Th>Turf</Th>
+              <Th>Date &amp; time</Th>
+              <Th>Amount</Th>
+              <Th>Booking</Th>
+              <Th>Payment</Th>
+              <Th align="right">Actions</Th>
+            </THead>
+            <tbody>
+              {paged.map((booking) => {
+                const canPay =
+                  booking.status === "PENDING_PAYMENT" || booking.status === "PAYMENT_FAILED";
+                const canCancel =
+                  booking.status !== "CANCELLED" && booking.status !== "COMPLETED";
+                return (
+                  <Tr key={booking.id}>
+                    <Td>
+                      <p className="font-medium">{booking.turf.name}</p>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                        <MapPin className="size-3" />
+                        {booking.turf.location}
                       </p>
-                    ) : null}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {canPay ? (
-                      <Button
-                        disabled={payingId === booking.id}
-                        onClick={() => onPay(booking.id)}
-                      >
-                        {payingId === booking.id ? "Starting payment..." : "Pay now"}
-                      </Button>
-                    ) : null}
-                    {canCancel ? (
-                      <Button
-                        variant="outline"
-                        disabled={cancellingId === booking.id}
-                        onClick={() => onCancel(booking.id)}
-                      >
-                        {cancellingId === booking.id ? "Cancelling..." : "Cancel"}
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                    </Td>
+                    <Td>
+                      <p>{booking.date}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatHour(booking.startHour)} – {formatHour(booking.endHour)}
+                      </p>
+                    </Td>
+                    <Td className="font-semibold tabular-nums">৳{booking.totalPrice}</Td>
+                    <Td>
+                      <BookingStatusBadge status={booking.status} />
+                    </Td>
+                    <Td>
+                      <PaymentStatusBadge status={booking.payment?.status} />
+                    </Td>
+                    <Td align="right">
+                      <Actions>
+                        {canPay ? (
+                          <IconButton
+                            icon={payingId === booking.id ? Loader2 : CreditCard}
+                            label={booking.status === "PAYMENT_FAILED" ? "Retry payment" : "Pay now"}
+                            variant="default"
+                            disabled={payingId === booking.id}
+                            className={payingId === booking.id ? "[&_svg]:animate-spin" : ""}
+                            onClick={() => onPay(booking.id)}
+                          />
+                        ) : null}
+                        {canCancel ? (
+                          <IconButton
+                            icon={XCircle}
+                            label="Cancel booking"
+                            variant="destructive"
+                            disabled={cancellingId === booking.id}
+                            onClick={() => setCancelTarget(booking)}
+                          />
+                        ) : null}
+                      </Actions>
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </tbody>
+          </Table>
+          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+        </>
       )}
-      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+
       <ConfirmDialog
         open={Boolean(cancelTarget)}
         title={`Cancel ${cancelTarget?.turf.name ?? "this booking"}?`}
@@ -212,7 +189,6 @@ export function PlayerBookingList() {
         onConfirm={confirmCancel}
         onClose={() => setCancelTarget(null)}
       />
-    </div>
-    </DashboardShell>
+    </>
   );
 }

@@ -2,19 +2,23 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Clock, Eye, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AuthUser, getCurrentUser, getDashboardPath } from "@/lib/auth";
-import { TurfListItem } from "@/lib/api";
-import { deleteTurf, getMyTurfs } from "@/lib/turfs";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Actions, Table, TableSkeleton, Td, Th, THead, Tr } from "@/components/ui/data-table";
+import { IconButton, IconLink } from "@/components/ui/icon-button";
+import { EmptyState, ErrorNote, PageHeader } from "@/components/ui/page-kit";
 import { Pagination } from "@/components/ui/pagination";
-import { DashboardSkeleton } from "@/components/ui/skeleton";
-import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { ActiveBadge } from "@/components/ui/status-badge";
+import { TurfListItem } from "@/lib/api";
+import { formatHour } from "@/lib/bookings";
+import { deleteTurf, getMyTurfs } from "@/lib/turfs";
 
-export function OwnerTurfList() {
-  const router = useRouter();
-  const [user, setUser] = useState<AuthUser | null>(null);
+const PAGE_SIZE = 8;
+
+/** Owners manage their own turfs; admins see and manage all of them (scope="admin"). */
+export function OwnerTurfList({ scope = "owner" }: { scope?: "owner" | "admin" }) {
+  const base = scope === "admin" ? "/admin/turfs" : "/owner/turfs";
   const [turfs, setTurfs] = useState<TurfListItem[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -23,34 +27,11 @@ export function OwnerTurfList() {
   const [page, setPage] = useState(1);
 
   useEffect(() => {
-    async function load() {
-      try {
-        const currentUser = await getCurrentUser();
-        if (!currentUser) {
-          router.replace("/login?next=/owner/turfs");
-          return;
-        }
-        if (currentUser.role !== "OWNER" && currentUser.role !== "ADMIN") {
-          router.replace(getDashboardPath(currentUser.role));
-          return;
-        }
-        setUser(currentUser);
-        const data = await getMyTurfs();
-        setTurfs(data.turfs);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not load your turfs");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    void load();
-  }, [router]);
-
-  async function onDelete(id: string) {
-    const turf = turfs.find((item) => item.id === id);
-    setDeleteTarget(turf ?? null);
-  }
+    getMyTurfs()
+      .then((data) => setTurfs(data.turfs))
+      .catch((err) => setError(err instanceof Error ? err.message : "Could not load turfs"))
+      .finally(() => setLoading(false));
+  }, []);
 
   async function confirmDelete() {
     if (!deleteTarget) return;
@@ -59,92 +40,118 @@ export function OwnerTurfList() {
     try {
       await deleteTurf(deleteTarget.id);
       setTurfs((current) => current.filter((turf) => turf.id !== deleteTarget.id));
-      setDeleteTarget(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete this turf");
     } finally {
       setDeletingId("");
+      setDeleteTarget(null);
     }
   }
 
-  if (loading) {
-    return (
-      <DashboardShell user={{ id: "", name: "Turf owner", email: "", role: "OWNER" }}>
-        <DashboardSkeleton />
-      </DashboardShell>
-    );
-  }
-
-  if (!user && !error) {
-    return null;
-  }
-
-  const pageSize = 6;
-  const totalPages = Math.max(1, Math.ceil(turfs.length / pageSize));
-  const pagedTurfs = turfs.slice((page - 1) * pageSize, page * pageSize);
+  const totalPages = Math.max(1, Math.ceil(turfs.length / PAGE_SIZE));
+  const paged = turfs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
-    <DashboardShell user={user!}>
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold">My turfs</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Add a venue, update details, or hide a listing from players.
-          </p>
-        </div>
-        <Link href="/owner/turfs/new">
-          <Button>Add turf</Button>
-        </Link>
-      </div>
-      {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {turfs.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
-          <p className="font-medium">You have not added a turf yet</p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Create your first listing so players can find your venue.
-          </p>
-        </div>
+    <>
+      <PageHeader
+        title={scope === "admin" ? "All turfs" : "My turfs"}
+        description={
+          scope === "admin"
+            ? "Every venue on the platform. Edit or remove listings that break the rules."
+            : "Add a venue, update its details, or hide a listing from players."
+        }
+        actions={
+          <Link href={`${base}/new`}>
+            <Button>
+              <Plus /> Add turf
+            </Button>
+          </Link>
+        }
+      />
+      <ErrorNote message={error} />
+
+      {loading ? (
+        <TableSkeleton />
+      ) : turfs.length === 0 ? (
+        <EmptyState
+          icon={MapPin}
+          title="No turfs yet"
+          description="Create your first listing so players can find and book your venue."
+          action={
+            <Link href={`${base}/new`}>
+              <Button>Add a turf</Button>
+            </Link>
+          }
+        />
       ) : (
-        <div className="space-y-4">
-          {pagedTurfs.map((turf) => (
-            <article
-              key={turf.id}
-              className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <h2 className="text-lg font-semibold">{turf.name}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {turf.location} · ৳{turf.pricePerHour} / hour
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {turf.isActive ? "Visible to players" : "Hidden from players"}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Link href={`/turfs/${turf.id}`}>
-                  <Button variant="outline">View</Button>
-                </Link>
-                <Link href={`/owner/turfs/${turf.id}/edit`}>
-                  <Button variant="outline">Edit</Button>
-                </Link>
-                <Button
-                  variant="destructive"
-                  disabled={deletingId === turf.id}
-                  onClick={() => onDelete(turf.id)}
-                >
-                  {deletingId === turf.id ? "Deleting..." : "Delete"}
-                </Button>
-              </div>
-            </article>
-          ))}
-        </div>
+        <>
+          <Table minWidth={760}>
+            <THead>
+              <Th>Turf</Th>
+              <Th>Price</Th>
+              <Th>Open hours</Th>
+              <Th>Status</Th>
+              <Th align="right">Actions</Th>
+            </THead>
+            <tbody>
+              {paged.map((turf) => (
+                <Tr key={turf.id}>
+                  <Td>
+                    <div className="flex items-center gap-3">
+                      {turf.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={turf.imageUrl}
+                          alt=""
+                          className="size-11 shrink-0 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                          <MapPin className="size-5" />
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{turf.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">{turf.location}</p>
+                      </div>
+                    </div>
+                  </Td>
+                  <Td className="whitespace-nowrap font-semibold tabular-nums">
+                    ৳{turf.pricePerHour}
+                    <span className="text-xs font-normal text-muted-foreground"> /hr</span>
+                  </Td>
+                  <Td className="whitespace-nowrap text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="size-3.5" />
+                      {turf.openHour === 0 && turf.closeHour === 24
+                        ? "24 hours"
+                        : `${formatHour(turf.openHour)} – ${formatHour(turf.closeHour)}`}
+                    </span>
+                  </Td>
+                  <Td>
+                    <ActiveBadge active={turf.isActive !== false} />
+                  </Td>
+                  <Td align="right">
+                    <Actions>
+                      <IconLink href={`/turfs/${turf.id}`} icon={Eye} label="View public page" />
+                      <IconLink href={`${base}/${turf.id}/edit`} icon={Pencil} label="Edit turf" />
+                      <IconButton
+                        icon={Trash2}
+                        label="Delete turf"
+                        variant="destructive"
+                        disabled={deletingId === turf.id}
+                        onClick={() => setDeleteTarget(turf)}
+                      />
+                    </Actions>
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+        </>
       )}
-      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title={`Delete ${deleteTarget?.name ?? "this turf"}?`}
@@ -155,7 +162,6 @@ export function OwnerTurfList() {
         onConfirm={confirmDelete}
         onClose={() => setDeleteTarget(null)}
       />
-    </div>
-    </DashboardShell>
+    </>
   );
 }

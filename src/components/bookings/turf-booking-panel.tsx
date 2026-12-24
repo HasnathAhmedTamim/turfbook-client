@@ -204,7 +204,7 @@ export function TurfBookingPanel({
                 type="button"
                 disabled={!slot.available}
                 onClick={() => selectSlot(slot)}
-                className={`rounded-lg border px-3 py-2 text-sm transition-colors ${
+                className={`whitespace-nowrap rounded-lg border px-2 py-2 text-xs transition-all duration-200 active:scale-95 sm:text-[13px] ${
                   selected
                     ? "border-primary bg-primary text-primary-foreground"
                     : slot.available

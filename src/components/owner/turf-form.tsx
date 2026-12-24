@@ -40,7 +40,13 @@ function formatHour(hour: number) {
   return `${displayHour}:00 ${period}`;
 }
 
-export function TurfForm({ turf }: { turf?: TurfListItem }) {
+export function TurfForm({
+  turf,
+  basePath = "/owner/turfs",
+}: {
+  turf?: TurfListItem;
+  basePath?: string;
+}) {
   const router = useRouter();
   const [form, setForm] = useState<TurfFormInput>(toForm(turf));
   const [errors, setErrors] = useState<Partial<Record<keyof TurfFormInput, string>>>({});
@@ -97,7 +103,7 @@ export function TurfForm({ turf }: { turf?: TurfListItem }) {
       } else {
         await createTurf(form);
       }
-      router.push("/owner/turfs");
+      router.push(basePath);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save this turf");

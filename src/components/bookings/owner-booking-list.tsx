@@ -1,79 +1,74 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { getCurrentUser, getDashboardPath } from "@/lib/auth";
+import { useEffect, useMemo, useState } from "react";
+import { CalendarX2, Check, MapPin, X } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Actions, Table, TableSkeleton, Td, Th, THead, Tr } from "@/components/ui/data-table";
+import { IconButton } from "@/components/ui/icon-button";
+import { EmptyState, ErrorNote, PageHeader } from "@/components/ui/page-kit";
+import { Pagination } from "@/components/ui/pagination";
+import { BookingStatusBadge, PaymentStatusBadge } from "@/components/ui/status-badge";
 import {
-  BookingItem,
-  bookingStatusLabel,
   approveBooking,
+  BookingItem,
   declineBooking,
   formatHour,
   getOwnerBookings,
 } from "@/lib/bookings";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Pagination } from "@/components/ui/pagination";
-import { DashboardSkeleton } from "@/components/ui/skeleton";
-import { DashboardShell } from "@/components/layout/dashboard-shell";
 
-export function OwnerBookingList() {
-  const router = useRouter();
+const PAGE_SIZE = 8;
+
+type Filter = "ALL" | "ACTION" | "APPROVED" | "CANCELLED";
+
+const filters: Array<{ id: Filter; label: string }> = [
+  { id: "ALL", label: "All" },
+  { id: "ACTION", label: "Needs action" },
+  { id: "APPROVED", label: "Approved" },
+  { id: "CANCELLED", label: "Cancelled" },
+];
+
+function matches(filter: Filter, booking: BookingItem) {
+  if (filter === "ACTION") return booking.status === "PAID" || booking.status === "PENDING_APPROVAL";
+  if (filter === "APPROVED") return booking.status === "APPROVED" || booking.status === "COMPLETED";
+  if (filter === "CANCELLED") return booking.status === "CANCELLED";
+  return true;
+}
+
+/** Owners see requests for their turfs; admins see every booking (scope="admin"). */
+export function OwnerBookingList({ scope = "owner" }: { scope?: "owner" | "admin" }) {
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState("");
   const [declineTarget, setDeclineTarget] = useState<BookingItem | null>(null);
+  const [filter, setFilter] = useState<Filter>("ALL");
   const [page, setPage] = useState(1);
-  const [ownerUser, setOwnerUser] = useState<{ id: string; name: string; email: string; role: "OWNER" | "ADMIN" } | null>(null);
 
   useEffect(() => {
-    async function load() {
-      try {
-        const user = await getCurrentUser();
-        if (!user) {
-          router.replace("/login?next=/owner/bookings");
-          return;
-        }
-        if (user.role !== "OWNER" && user.role !== "ADMIN") {
-          router.replace(getDashboardPath(user.role));
-          return;
-        }
-        setOwnerUser(
-          user.role === "OWNER"
-            ? { id: user.id, name: user.name, email: user.email, role: "OWNER" }
-            : { id: user.id, name: user.name, email: user.email, role: "ADMIN" }
-        );
-        const data = await getOwnerBookings();
-        setBookings(data.bookings);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not load booking requests");
-      } finally {
-        setLoading(false);
-      }
-    }
+    getOwnerBookings()
+      .then((data) => setBookings(data.bookings))
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : "Could not load booking requests")
+      )
+      .finally(() => setLoading(false));
+  }, []);
 
-    void load();
-  }, [router]);
+  const visible = useMemo(() => bookings.filter((b) => matches(filter, b)), [bookings, filter]);
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const paged = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const needsAction = bookings.filter((b) => matches("ACTION", b)).length;
 
   async function onApprove(id: string) {
     setActingId(id);
     setError("");
     try {
       const data = await approveBooking(id);
-      setBookings((current) =>
-        current.map((booking) => (booking.id === id ? data.booking : booking))
-      );
+      setBookings((current) => current.map((b) => (b.id === id ? data.booking : b)));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not approve this booking");
     } finally {
       setActingId("");
     }
-  }
-
-  async function onDecline(id: string) {
-    const booking = bookings.find((item) => item.id === id);
-    setDeclineTarget(booking ?? null);
   }
 
   async function confirmDecline() {
@@ -82,107 +77,141 @@ export function OwnerBookingList() {
     setError("");
     try {
       const data = await declineBooking(declineTarget.id);
-      setBookings((current) =>
-        current.map((booking) => (booking.id === declineTarget.id ? data.booking : booking))
-      );
-      setDeclineTarget(null);
+      setBookings((current) => current.map((b) => (b.id === declineTarget.id ? data.booking : b)));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not decline this booking");
     } finally {
       setActingId("");
+      setDeclineTarget(null);
     }
   }
 
-  if (loading) {
-    return (
-      <DashboardShell user={{ id: "", name: "Turf owner", email: "", role: "OWNER" }}>
-        <DashboardSkeleton />
-      </DashboardShell>
-    );
-  }
-
-  const pageSize = 6;
-  const totalPages = Math.max(1, Math.ceil(bookings.length / pageSize));
-  const pagedBookings = bookings.slice((page - 1) * pageSize, page * pageSize);
-
   return (
-    <DashboardShell user={ownerUser ?? { id: "", name: "Turf owner", email: "", role: "OWNER" }}>
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold">Booking requests</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Review player requests for your turfs. Approve after payment, or decline a request.
-        </p>
-      </div>
-      {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {bookings.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
-          <p className="font-medium">No booking requests yet</p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            New player bookings for your turfs will show up here.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {pagedBookings.map((booking) => {
-            const canApprove =
-              booking.status === "PENDING_APPROVAL" || booking.status === "PAID";
-            const canDecline =
-              booking.status === "PENDING_PAYMENT" ||
-              booking.status === "PAID" ||
-              booking.status === "PENDING_APPROVAL";
+    <>
+      <PageHeader
+        title={scope === "admin" ? "All bookings" : "Booking requests"}
+        description={
+          scope === "admin"
+            ? "Every booking on the platform. You can approve or decline any request."
+            : "Approve paid requests for your turfs, or decline a request to free the slot."
+        }
+      />
+      <ErrorNote message={error} />
 
-            return (
-              <article
-                key={booking.id}
-                className="rounded-2xl border border-border bg-card p-5"
-              >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <h2 className="text-lg font-semibold">{booking.turf.name}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {booking.player.name} · {booking.date} · {formatHour(booking.startHour)} –{" "}
-                      {formatHour(booking.endHour)}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      ৳{booking.totalPrice} · {bookingStatusLabel(booking.status)}
-                    </p>
-                    {booking.status === "PENDING_PAYMENT" ? (
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        This slot is held until the player pays or the request is declined.
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter bookings">
+        {filters.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === item.id}
+            onClick={() => {
+              setFilter(item.id);
+              setPage(1);
+            }}
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              filter === item.id
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {item.label}
+            {item.id === "ACTION" && needsAction > 0 ? (
+              <span className="ml-1.5 rounded-full bg-background/20 px-1.5">{needsAction}</span>
+            ) : null}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <TableSkeleton />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          icon={CalendarX2}
+          title={bookings.length === 0 ? "No booking requests yet" : "Nothing in this filter"}
+          description={
+            bookings.length === 0
+              ? "New player bookings will show up here."
+              : "Try a different filter to see other bookings."
+          }
+        />
+      ) : (
+        <>
+          <Table minWidth={860}>
+            <THead>
+              <Th>Turf</Th>
+              <Th>Player</Th>
+              <Th>Date &amp; time</Th>
+              <Th>Amount</Th>
+              <Th>Booking</Th>
+              <Th>Payment</Th>
+              <Th align="right">Actions</Th>
+            </THead>
+            <tbody>
+              {paged.map((booking) => {
+                const canApprove =
+                  booking.status === "PENDING_APPROVAL" || booking.status === "PAID";
+                const canDecline =
+                  booking.status === "PENDING_PAYMENT" ||
+                  booking.status === "PAID" ||
+                  booking.status === "PENDING_APPROVAL";
+                return (
+                  <Tr key={booking.id}>
+                    <Td>
+                      <p className="font-medium">{booking.turf.name}</p>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                        <MapPin className="size-3" />
+                        {booking.turf.location}
                       </p>
-                    ) : null}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {canApprove ? (
-                      <Button
-                        disabled={actingId === booking.id}
-                        onClick={() => onApprove(booking.id)}
-                      >
-                        Approve
-                      </Button>
-                    ) : null}
-                    {canDecline ? (
-                      <Button
-                        variant="outline"
-                        disabled={actingId === booking.id}
-                        onClick={() => onDecline(booking.id)}
-                      >
-                        Decline
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                    </Td>
+                    <Td>
+                      <p>{booking.player.name}</p>
+                      <p className="text-xs text-muted-foreground">{booking.player.email}</p>
+                    </Td>
+                    <Td>
+                      <p>{booking.date}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatHour(booking.startHour)} – {formatHour(booking.endHour)}
+                      </p>
+                    </Td>
+                    <Td className="font-semibold tabular-nums">৳{booking.totalPrice}</Td>
+                    <Td>
+                      <BookingStatusBadge status={booking.status} />
+                    </Td>
+                    <Td>
+                      <PaymentStatusBadge status={booking.payment?.status} />
+                    </Td>
+                    <Td align="right">
+                      <Actions>
+                        {canApprove ? (
+                          <IconButton
+                            icon={Check}
+                            label="Approve booking"
+                            variant="default"
+                            disabled={actingId === booking.id}
+                            onClick={() => onApprove(booking.id)}
+                          />
+                        ) : null}
+                        {canDecline ? (
+                          <IconButton
+                            icon={X}
+                            label="Decline booking"
+                            variant="destructive"
+                            disabled={actingId === booking.id}
+                            onClick={() => setDeclineTarget(booking)}
+                          />
+                        ) : null}
+                      </Actions>
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </tbody>
+          </Table>
+          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+        </>
       )}
-      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+
       <ConfirmDialog
         open={Boolean(declineTarget)}
         title={`Decline ${declineTarget?.turf.name ?? "this request"}?`}
@@ -193,7 +222,6 @@ export function OwnerBookingList() {
         onConfirm={confirmDecline}
         onClose={() => setDeclineTarget(null)}
       />
-    </div>
-    </DashboardShell>
+    </>
   );
 }

@@ -2,89 +2,90 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { useDashboardUser } from "@/components/layout/role-layout";
 import { TurfForm } from "@/components/owner/turf-form";
-import { AuthUser, getCurrentUser, getDashboardPath, parseError } from "@/lib/auth";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorNote, PageHeader } from "@/components/ui/page-kit";
+import { parseError } from "@/lib/auth";
 import { TurfListItem } from "@/lib/api";
 
-export function OwnerTurfEditor({ turfId }: { turfId?: string }) {
-  const router = useRouter();
-  const [user, setUser] = useState<AuthUser | null>(null);
+export function OwnerTurfEditor({
+  turfId,
+  basePath,
+}: {
+  turfId?: string;
+  basePath: "/owner/turfs" | "/admin/turfs";
+}) {
+  const user = useDashboardUser();
   const [turf, setTurf] = useState<TurfListItem | undefined>();
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(turfId));
 
   useEffect(() => {
-    async function load() {
+    if (!turfId) return;
+    let cancelled = false;
+    (async () => {
       try {
-        const currentUser = await getCurrentUser();
-        if (!currentUser) {
-          router.replace(`/login?next=${turfId ? `/owner/turfs/${turfId}/edit` : "/owner/turfs/new"}`);
-          return;
+        const response = await fetch(`/api/turfs/${turfId}`, {
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (response.status === 404) throw new Error("Turf not found");
+        if (!response.ok) throw new Error(await parseError(response));
+        const data = (await response.json()) as { turf: TurfListItem };
+        if (user.role !== "ADMIN" && data.turf.ownerId !== user.id) {
+          throw new Error("You can only edit your own turf");
         }
-        if (currentUser.role !== "OWNER" && currentUser.role !== "ADMIN") {
-          router.replace(getDashboardPath(currentUser.role));
-          return;
-        }
-        setUser(currentUser);
-
-        if (turfId) {
-          const response = await fetch(`/api/turfs/${turfId}`, {
-            credentials: "include",
-            cache: "no-store",
-          });
-          if (response.status === 404) {
-            setError("Turf not found");
-            return;
-          }
-          if (!response.ok) {
-            throw new Error(await parseError(response));
-          }
-          const data = (await response.json()) as { turf: TurfListItem };
-          if (currentUser.role !== "ADMIN" && data.turf.ownerId !== currentUser.id) {
-            setError("You can only edit your own turf");
-            return;
-          }
-          setTurf(data.turf);
-        }
+        if (!cancelled) setTurf(data.turf);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not load this page");
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load this page");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
-    }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [turfId, user.id, user.role]);
 
-    void load();
-  }, [router, turfId]);
+  const back = (
+    <Link
+      href={basePath}
+      className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+    >
+      <ArrowLeft className="size-4" /> Back to turfs
+    </Link>
+  );
 
   if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading turf form...</p>;
-  }
-
-  if (error) {
     return (
-      <div className="space-y-3">
-        <p className="text-sm text-destructive">{error}</p>
-        <Link href="/owner/turfs" className="text-sm text-primary hover:underline">
-          Back to my turfs
-        </Link>
+      <div className="max-w-3xl space-y-4">
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="h-96 w-full rounded-2xl" />
       </div>
     );
   }
 
-  if (!user) {
-    return null;
+  if (error) {
+    return (
+      <div className="max-w-3xl space-y-4">
+        {back}
+        <ErrorNote message={error} />
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold">{turf ? "Edit turf" : "Add a turf"}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Players will see these details on the listing and turf page.
-        </p>
+    <div className="max-w-3xl space-y-6">
+      {back}
+      <PageHeader
+        title={turf ? "Edit turf" : "Add a turf"}
+        description="Players will see these details on the listing and turf page."
+      />
+      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <TurfForm turf={turf} basePath={basePath} />
       </div>
-      <TurfForm turf={turf} />
     </div>
   );
 }

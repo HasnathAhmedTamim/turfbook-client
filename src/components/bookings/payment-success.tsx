@@ -2,88 +2,84 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { CalendarDays, CheckCircle2, Loader2, MapPin, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getCurrentUser, getDashboardPath } from "@/lib/auth";
-import { BookingItem, bookingStatusLabel, confirmCheckout, formatHour } from "@/lib/bookings";
+import { BookingStatusBadge } from "@/components/ui/status-badge";
+import { BookingItem, confirmCheckout, formatHour } from "@/lib/bookings";
 
 export function PaymentSuccess() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const sessionId = searchParams.get("session_id");
+  const sessionId = useSearchParams().get("session_id");
   const [booking, setBooking] = useState<BookingItem | null>(null);
   const [error, setError] = useState(sessionId ? "" : "Payment session is missing.");
   const [loading, setLoading] = useState(Boolean(sessionId));
 
   useEffect(() => {
-    async function confirm() {
-      if (!sessionId) {
-        return;
-      }
-
-      try {
-        const user = await getCurrentUser();
-        if (!user) {
-          router.replace(
-            `/login?next=${encodeURIComponent(`/dashboard/bookings/success?session_id=${sessionId}`)}`
-          );
-          return;
-        }
-        if (user.role !== "PLAYER") {
-          router.replace(getDashboardPath(user.role));
-          return;
-        }
-        const data = await confirmCheckout(sessionId);
-        setBooking(data.booking);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not verify this payment");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    void confirm();
-  }, [router, sessionId]);
+    if (!sessionId) return;
+    confirmCheckout(sessionId)
+      .then((data) => setBooking(data.booking))
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : "Could not verify this payment")
+      )
+      .finally(() => setLoading(false));
+  }, [sessionId]);
 
   if (loading) {
-    return <p className="text-sm text-muted-foreground">Verifying your payment...</p>;
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-2xl border border-border bg-card p-10 text-center">
+        <Loader2 className="size-8 animate-spin text-primary" />
+        <p className="font-medium">Verifying your payment...</p>
+        <p className="text-sm text-muted-foreground">Please do not close this page.</p>
+      </div>
+    );
   }
 
-  if (error) {
+  if (error || !booking) {
     return (
-      <div className="space-y-4 rounded-2xl border border-border bg-card p-6">
-        <h1 className="text-3xl font-semibold">Payment could not be confirmed</h1>
+      <div className="mx-auto max-w-md space-y-4 rounded-2xl border border-border bg-card p-8 text-center">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <XCircle className="size-7" />
+        </span>
+        <h1 className="text-2xl font-semibold">Payment could not be confirmed</h1>
         <p className="text-sm text-destructive" role="alert">
           {error}
         </p>
         <Link href="/dashboard/bookings">
-          <Button variant="outline">Back to bookings</Button>
+          <Button variant="outline">Back to my bookings</Button>
         </Link>
       </div>
     );
   }
 
-  if (!booking) {
-    return null;
-  }
-
   return (
-    <div className="space-y-4 rounded-2xl border border-border bg-card p-6">
-      <h1 className="text-3xl font-semibold">Payment successful</h1>
-      <p className="text-sm text-muted-foreground">
-        Your payment was verified. The owner can now approve this booking.
-      </p>
+    <div className="mx-auto max-w-md space-y-5 rounded-2xl border border-border bg-card p-8 text-center animate-in fade-in zoom-in-95 duration-500">
+      <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400">
+        <CheckCircle2 className="size-7" />
+      </span>
       <div>
-        <p className="font-medium">{booking.turf.name}</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {booking.date} · {formatHour(booking.startHour)} – {formatHour(booking.endHour)}
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          ৳{booking.totalPrice} · {bookingStatusLabel(booking.status)}
+        <h1 className="text-2xl font-semibold">Payment successful</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          Your payment was verified. The owner can now approve this booking.
         </p>
       </div>
-      <Link href="/dashboard/bookings">
-        <Button>View my bookings</Button>
+      <dl className="space-y-2 rounded-xl bg-secondary p-4 text-left text-sm">
+        <div className="flex items-center gap-2">
+          <MapPin className="size-4 text-primary" />
+          <dd className="font-medium">{booking.turf.name}</dd>
+        </div>
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <CalendarDays className="size-4 text-primary" />
+          <dd>
+            {booking.date} · {formatHour(booking.startHour)} – {formatHour(booking.endHour)}
+          </dd>
+        </div>
+        <div className="flex items-center justify-between pt-1">
+          <span className="font-semibold">৳{booking.totalPrice}</span>
+          <BookingStatusBadge status={booking.status} />
+        </div>
+      </dl>
+      <Link href="/dashboard/bookings" className="block">
+        <Button className="w-full">View my bookings</Button>
       </Link>
     </div>
   );
