@@ -131,11 +131,7 @@ export function TurfBookingPanel({
     setBooking(true);
     try {
       await createBooking({ turfId, date, startHour, endHour });
-      setMessage("Slot held. You can review it in your bookings. Payment comes next.");
-      const data = await getTurfSlots(turfId, date);
-      setSlots(data.slots);
-      setStartHour(null);
-      setEndHour(null);
+      router.push("/dashboard/bookings");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not book this slot");

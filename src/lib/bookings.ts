@@ -9,6 +9,8 @@ export type BookingStatus =
   | "CANCELLED"
   | "PAYMENT_FAILED";
 
+export type PaymentStatus = "PENDING" | "SUCCEEDED" | "FAILED";
+
 export type BookingItem = {
   id: string;
   turfId: string;
@@ -30,7 +32,19 @@ export type BookingItem = {
     name: string;
     email: string;
   };
+  payment: {
+    status: PaymentStatus;
+    amount: string;
+    currency: string;
+  } | null;
 };
+
+export function paymentStatusLabel(status: PaymentStatus | null | undefined) {
+  if (status === "SUCCEEDED") return "Payment successful";
+  if (status === "FAILED") return "Payment failed";
+  if (status === "PENDING") return "Payment pending";
+  return "Payment not started";
+}
 
 export type TurfSlot = {
   startHour: number;
@@ -155,4 +169,47 @@ export function approveBooking(id: string) {
 
 export function declineBooking(id: string) {
   return patchBooking(`/api/bookings/${id}/decline`);
+}
+
+export async function startCheckout(bookingId: string) {
+  const csrfToken = await getCsrfToken();
+  const response = await fetch("/api/payments/checkout", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRF-Token": csrfToken,
+    },
+    body: JSON.stringify({ bookingId }),
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
+
+  return response.json() as Promise<{
+    success: boolean;
+    url: string | null;
+    sessionId: string;
+    booking?: BookingItem;
+  }>;
+}
+
+export async function confirmCheckout(sessionId: string) {
+  const csrfToken = await getCsrfToken();
+  const response = await fetch("/api/payments/confirm", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRF-Token": csrfToken,
+    },
+    body: JSON.stringify({ sessionId }),
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
+
+  return response.json() as Promise<{ success: boolean; booking: BookingItem }>;
 }
