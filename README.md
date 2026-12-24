@@ -38,13 +38,13 @@ The browser only talks to the Next.js `/api/*` route, which forwards to Express.
 
 ## Features
 
-- Dark, responsive sports-booking experience
-- Player, owner, and admin role redirects
-- Public turf search, filters, sorting, pagination, and details
-- Player slot selection and booking history
-- Owner turf management and booking requests
-- Stripe payment states
-- Real role dashboards and admin controls
+- Role-based dashboards for player, owner and admin, each with its own sidebar menu
+- Email and password auth plus Google sign-in, with redirect back to the page you tried to open
+- Public turf listing with server-side search, filters, sorting and pagination
+- Hourly slot booking with double-booking protection, Stripe sandbox payment and booking history with payment status
+- Owner turf CRUD and approve or decline of booking requests
+- Admin tools: users (role change, block), turfs, bookings and payments
+- Responsive tables with icon actions, loading skeletons, empty and error states
 
 ## Stack
 
