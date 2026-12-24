@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { AuthUser, getCurrentUser, getDashboardPath } from "@/lib/auth";
 
 const links = [
-  { href: "/#turfs", label: "Turfs" },
+  { href: "/turfs", label: "Turfs" },
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#owners", label: "Owners" },
 ];
@@ -43,9 +43,16 @@ export function Navbar() {
 
         <div className="hidden items-center gap-3 md:flex">
           {user ? (
-            <Link href={getDashboardPath(user.role)}>
-              <Button>Dashboard</Button>
-            </Link>
+            <>
+              {user.role === "OWNER" || user.role === "ADMIN" ? (
+                <Link href="/owner/turfs" className="text-sm text-muted-foreground hover:text-foreground">
+                  My turfs
+                </Link>
+              ) : null}
+              <Link href={getDashboardPath(user.role)}>
+                <Button>Dashboard</Button>
+              </Link>
+            </>
           ) : (
             <>
               <Link href="/login" className="text-sm text-muted-foreground hover:text-foreground">
@@ -82,9 +89,16 @@ export function Navbar() {
               </Link>
             ))}
             {user ? (
-              <Link href={getDashboardPath(user.role)} onClick={() => setOpen(false)}>
-                <Button className="w-full">Dashboard</Button>
-              </Link>
+              <>
+                {user.role === "OWNER" || user.role === "ADMIN" ? (
+                  <Link href="/owner/turfs" onClick={() => setOpen(false)}>
+                    My turfs
+                  </Link>
+                ) : null}
+                <Link href={getDashboardPath(user.role)} onClick={() => setOpen(false)}>
+                  <Button className="w-full">Dashboard</Button>
+                </Link>
+              </>
             ) : (
               <>
                 <Link href="/login" onClick={() => setOpen(false)}>

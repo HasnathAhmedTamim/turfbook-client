@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { Benefits } from "@/components/home/benefits";
 import {
   FeaturedTurfs,
@@ -23,7 +24,10 @@ export default function Home() {
           <div className="mb-8">
             <h2 className="text-3xl font-semibold sm:text-4xl">Featured turfs</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Popular pitches ready for your next match.
+              Popular pitches ready for your next match.{" "}
+              <Link href="/turfs" className="text-primary hover:underline">
+                See all turfs
+              </Link>
             </p>
           </div>
           <Suspense fallback={<FeaturedTurfsFallback />}>

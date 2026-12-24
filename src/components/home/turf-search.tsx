@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,15 +15,14 @@ function todayValue() {
 }
 
 export function TurfSearch() {
+  const router = useRouter();
   const [location, setLocation] = useState("");
   const [date, setDate] = useState("");
   const [locationError, setLocationError] = useState("");
   const [dateError, setDateError] = useState("");
-  const [message, setMessage] = useState("");
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setMessage("");
 
     const nextLocationError = location.trim()
       ? ""
@@ -40,7 +40,11 @@ export function TurfSearch() {
       return;
     }
 
-    setMessage("Search is coming soon. Browse the featured turfs below for now.");
+    const params = new URLSearchParams({
+      location: location.trim(),
+      date,
+    });
+    router.push(`/turfs?${params.toString()}`);
   }
 
   return (
@@ -60,7 +64,6 @@ export function TurfSearch() {
             onChange={(event) => {
               setLocation(event.target.value);
               setLocationError("");
-              setMessage("");
             }}
             aria-invalid={Boolean(locationError)}
             aria-describedby={locationError ? "location-error" : undefined}
@@ -86,7 +89,6 @@ export function TurfSearch() {
               onChange={(event) => {
                 setDate(event.target.value);
                 setDateError("");
-                setMessage("");
               }}
               aria-invalid={Boolean(dateError)}
               aria-describedby={dateError ? "date-error" : undefined}
@@ -110,15 +112,9 @@ export function TurfSearch() {
             Search
           </Button>
         </div>
-        {message ? (
-          <p className="text-sm text-muted-foreground sm:col-span-3" role="status">
-            {message}
-          </p>
-        ) : (
-          <p className="text-sm text-muted-foreground sm:col-span-3">
-            Enter a location and date to look for a turf.
-          </p>
-        )}
+        <p className="text-sm text-muted-foreground sm:col-span-3">
+          Enter a location and date to look for a turf.
+        </p>
       </form>
     </section>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,7 +70,12 @@ export function RoleHome({
       <p className="text-muted-foreground">
         Signed in as {user.name} ({user.role})
       </p>
-      <Button type="button" onClick={onLogout}>
+      {user.role === "OWNER" ? (
+        <Link href="/owner/turfs">
+          <Button>Manage turfs</Button>
+        </Link>
+      ) : null}
+      <Button type="button" variant="outline" onClick={onLogout}>
         Log out
       </Button>
     </div>

@@ -39,7 +39,7 @@ export function Footer() {
               </Link>
             </>
           )}
-          <Link href="/#turfs" className="hover:text-foreground">
+          <Link href="/turfs" className="hover:text-foreground">
             Turfs
           </Link>
         </div>

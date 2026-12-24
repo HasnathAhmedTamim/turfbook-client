@@ -19,7 +19,7 @@ export function getSafeNextPath(value: string | null) {
   return value;
 }
 
-async function getCsrfToken() {
+export async function getCsrfToken() {
   const response = await fetch("/api/auth/csrf", {
     credentials: "include",
   });
@@ -32,10 +32,16 @@ async function getCsrfToken() {
   return data.csrfToken;
 }
 
-async function parseError(response: Response) {
+export async function parseError(response: Response) {
   try {
-    const data = (await response.json()) as { message?: string };
-    return data.message || "Request failed";
+    const data = (await response.json()) as {
+      message?: string;
+      errors?: Record<string, string[] | undefined>;
+    };
+    const fieldError = data.errors
+      ? Object.values(data.errors).flat().find(Boolean)
+      : undefined;
+    return fieldError || data.message || "Request failed";
   } catch {
     return "Request failed";
   }
