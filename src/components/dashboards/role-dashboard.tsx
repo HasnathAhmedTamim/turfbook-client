@@ -109,6 +109,12 @@ export function RoleDashboard({ role }: { role: "PLAYER" | "OWNER" }) {
     role === "PLAYER"
       ? percentage(player?.paidBookings ?? 0, player?.totalBookings ?? 0)
       : percentage(owner?.activeTurfs ?? 0, owner?.totalTurfs ?? 0);
+  const weeklyActivity =
+    role === "PLAYER" ? player?.weeklyActivity ?? [] : owner?.weeklyActivity ?? [];
+  const maxWeeklyBookings = Math.max(
+    1,
+    ...weeklyActivity.map((item) => item.bookings)
+  );
 
   return (
     <DashboardShell user={user}>
@@ -143,43 +149,60 @@ export function RoleDashboard({ role }: { role: "PLAYER" | "OWNER" }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.55fr_0.45fr]">
-        <section className="rounded-2xl border border-border bg-card p-5">
+        <section className="min-h-72 rounded-2xl border border-border bg-card p-5">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-semibold">Booking activity</h2>
-              <p className="mt-1 text-xs text-muted-foreground">Recent activity and payment progress</p>
+              <p className="mt-1 text-xs text-muted-foreground">Last 7 days</p>
             </div>
             <TrendingUp className="size-5 text-primary" />
           </div>
-          <div className="mt-6 space-y-4">
-            {stats.map(({ label, value }, index) => (
-              <div key={label}>
-                <div className="mb-2 flex justify-between text-xs">
-                  <span className="text-muted-foreground">{label}</span>
-                  <span className="font-medium">{String(value).replace("৳", "")}</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-secondary">
-                  <div
-                    className="h-full rounded-full bg-primary"
-                    style={{ width: `${Math.max(12, paidPercent - index * 8)}%` }}
-                  />
-                </div>
+          <div className="mt-8 flex h-44 items-end gap-2 sm:gap-3">
+            {weeklyActivity.map((item) => (
+              <div key={item.date} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
+                <span className="text-xs font-medium">{item.bookings}</span>
+                <div
+                  className="w-full max-w-10 rounded-t-lg bg-primary transition-all"
+                  style={{
+                    height: `${Math.max(12, (item.bookings / maxWeeklyBookings) * 100)}%`,
+                  }}
+                />
+                <span className="text-[10px] text-muted-foreground">{item.label}</span>
               </div>
             ))}
           </div>
         </section>
-        <section className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-border bg-card p-5">
+        <section className="flex min-h-72 flex-col justify-between rounded-2xl border border-border bg-card p-5">
+          <div>
+            <p className="text-xs text-muted-foreground">
+              {role === "PLAYER" ? "Payment progress" : "Active turf progress"}
+            </p>
+            <p className="mt-2 text-3xl font-semibold">{paidPercent}%</p>
+          </div>
           <div
-            className="flex size-32 items-center justify-center rounded-full"
+            className="mx-auto flex size-32 items-center justify-center rounded-full"
             style={{ background: `conic-gradient(var(--primary) ${paidPercent * 3.6}deg, var(--secondary) 0deg)` }}
           >
             <div className="flex size-24 items-center justify-center rounded-full bg-card text-center">
-              <div>
-                <p className="text-2xl font-semibold">{paidPercent}%</p>
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                  {role === "PLAYER" ? "Paid" : "Active"}
-                </p>
-              </div>
+              <TrendingUp className="size-7 text-primary" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-secondary p-3">
+              <p className="text-[10px] text-muted-foreground">
+                {role === "PLAYER" ? "Paid" : "Active"}
+              </p>
+              <p className="mt-1 font-semibold">
+                {role === "PLAYER" ? player?.paidBookings ?? 0 : owner?.activeTurfs ?? 0}
+              </p>
+            </div>
+            <div className="rounded-xl bg-secondary p-3">
+              <p className="text-[10px] text-muted-foreground">
+                {role === "PLAYER" ? "Total" : "Requests"}
+              </p>
+              <p className="mt-1 font-semibold">
+                {role === "PLAYER" ? player?.totalBookings ?? 0 : owner?.pendingRequests ?? 0}
+              </p>
             </div>
           </div>
         </section>
@@ -200,21 +223,48 @@ export function RoleDashboard({ role }: { role: "PLAYER" | "OWNER" }) {
       </div>
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold">
-          {role === "PLAYER" ? "Recent bookings" : "Recent requests"}
-        </h2>
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-semibold">
+              {role === "PLAYER" ? "Recent bookings" : "Recent requests"}
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Latest activity across your account
+            </p>
+          </div>
+          <Link
+            href={role === "PLAYER" ? "/dashboard/bookings" : "/owner/bookings"}
+            className="text-sm font-medium text-primary"
+          >
+            View all
+          </Link>
+        </div>
         {recent.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">
             No bookings yet.
           </p>
         ) : (
-          recent.map((booking) => (
-            <article key={booking.id} className="rounded-2xl border border-border bg-card p-5">
-              <div className="flex flex-col gap-1 sm:flex-row sm:justify-between">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            {recent.map((booking, index) => (
+            <article
+              key={booking.id}
+              className={`p-4 sm:px-5 ${index > 0 ? "border-t border-border" : ""}`}
+            >
+              <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
                 <div>
-                  <p className="font-medium">{booking.turf.name}</p>
+                  <div className="flex items-center gap-3">
+                    <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <CalendarDays className="size-4" />
+                    </span>
+                    <div>
+                      <p className="font-medium">{booking.turf.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {booking.turf.location}
+                      </p>
+                    </div>
+                  </div>
                   <p className="text-sm text-muted-foreground">
-                    {booking.turf.location} · {booking.date} · {formatHour(booking.startHour)} – {formatHour(booking.endHour)}
+                    {booking.date} · {formatHour(booking.startHour)} – {formatHour(booking.endHour)}
                   </p>
                   {role === "OWNER" ? (
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -222,12 +272,16 @@ export function RoleDashboard({ role }: { role: "PLAYER" | "OWNER" }) {
                     </p>
                   ) : null}
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  ৳{booking.totalPrice} · {bookingStatusLabel(booking.status)}
-                </p>
+                <div className="sm:text-right">
+                  <p className="font-semibold">৳{booking.totalPrice}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {bookingStatusLabel(booking.status)}
+                  </p>
+                </div>
               </div>
             </article>
-          ))
+            ))}
+          </div>
         )}
       </section>
     </div>

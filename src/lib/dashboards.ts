@@ -7,6 +7,7 @@ export type PlayerDashboard = {
   paidBookings: number;
   totalSpent: number;
   recentBookings: BookingItem[];
+  weeklyActivity: Array<{ date: string; label: string; bookings: number }>;
 };
 
 export type OwnerDashboard = {
@@ -16,6 +17,10 @@ export type OwnerDashboard = {
   upcomingBookings: number;
   totalRevenue: number;
   recentRequests: BookingItem[];
+  todayRevenue: number;
+  approvedRequests: number;
+  cancelledRequests: number;
+  weeklyActivity: Array<{ date: string; label: string; bookings: number }>;
 };
 
 export type AdminDashboard = {
@@ -26,6 +31,13 @@ export type AdminDashboard = {
   totalBookings: number;
   totalPayments: number;
   totalRevenue: number;
+  playerUsers: number;
+  ownerUsers: number;
+  adminUsers: number;
+  pendingBookings: number;
+  approvedBookings: number;
+  cancelledBookings: number;
+  weeklyActivity: Array<{ date: string; label: string; bookings: number }>;
 };
 
 export type AdminUser = {
