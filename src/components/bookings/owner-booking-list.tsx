@@ -137,14 +137,14 @@ export function OwnerBookingList({ scope = "owner" }: { scope?: "owner" | "admin
         />
       ) : (
         <>
-          <Table minWidth={980}>
+          <Table minWidth={1000}>
             <THead>
               <Th>Turf</Th>
-              <Th>Player</Th>
-              <Th>Date &amp; time</Th>
-              <Th>Amount</Th>
+              <Th hide="xl">Player</Th>
+              <Th hide="md">Date &amp; time</Th>
+              <Th hide="md">Amount</Th>
               <Th>Booking</Th>
-              <Th>Payment</Th>
+              <Th hide="xl">Payment</Th>
               <Th align="right">Actions</Th>
             </THead>
             <tbody>
@@ -157,28 +157,40 @@ export function OwnerBookingList({ scope = "owner" }: { scope?: "owner" | "admin
                   booking.status === "PENDING_APPROVAL";
                 return (
                   <Tr key={booking.id}>
-                    <Td>
+                    <Td className="max-w-[9rem] sm:max-w-none">
                       <p className="font-medium">{booking.turf.name}</p>
                       <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                        <MapPin className="size-3" />
+                        <MapPin className="size-3 shrink-0" />
                         {booking.turf.location}
                       </p>
+                      <p className="mt-1 text-xs text-muted-foreground xl:hidden">
+                        {booking.player.name}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground md:hidden">
+                        {booking.date} · {formatHour(booking.startHour)} – {formatHour(booking.endHour)}
+                        <span className="font-semibold text-foreground"> · ৳{booking.totalPrice}</span>
+                      </p>
                     </Td>
-                    <Td>
+                    <Td hide="xl">
                       <p>{booking.player.name}</p>
                       <p className="text-xs text-muted-foreground">{booking.player.email}</p>
                     </Td>
-                    <Td>
+                    <Td hide="md">
                       <p className="whitespace-nowrap">{booking.date}</p>
                       <p className="whitespace-nowrap text-xs text-muted-foreground">
                         {formatHour(booking.startHour)} – {formatHour(booking.endHour)}
                       </p>
                     </Td>
-                    <Td className="font-semibold tabular-nums">৳{booking.totalPrice}</Td>
+                    <Td hide="md" className="font-semibold tabular-nums">৳{booking.totalPrice}</Td>
                     <Td>
-                      <BookingStatusBadge status={booking.status} />
+                      <div className="flex flex-col items-start gap-1.5">
+                        <BookingStatusBadge status={booking.status} compact />
+                        <span className="xl:hidden">
+                          <PaymentStatusBadge status={booking.payment?.status} compact />
+                        </span>
+                      </div>
                     </Td>
-                    <Td>
+                    <Td hide="xl">
                       <PaymentStatusBadge status={booking.payment?.status} />
                     </Td>
                     <Td align="right">

@@ -127,15 +127,20 @@ export function AdminDashboard() {
               <Table minWidth={560}>
                 <THead>
                   <Th>Turf</Th>
-                  <Th>Player</Th>
+                  <Th hide="md">Player</Th>
                   <Th>Amount</Th>
                   <Th>Status</Th>
                 </THead>
                 <tbody>
                   {payments.slice(0, 5).map((payment) => (
                     <Tr key={payment.id}>
-                      <Td className="font-medium">{payment.booking.turf.name}</Td>
-                      <Td>{payment.booking.player.name}</Td>
+                      <Td className="font-medium">
+                        {payment.booking.turf.name}
+                        <p className="mt-1 text-xs font-normal text-muted-foreground md:hidden">
+                          {payment.booking.player.name}
+                        </p>
+                      </Td>
+                      <Td hide="md">{payment.booking.player.name}</Td>
                       <Td className="font-semibold tabular-nums">৳{payment.amount}</Td>
                       <Td>
                         <PaymentStatusBadge status={payment.status} />

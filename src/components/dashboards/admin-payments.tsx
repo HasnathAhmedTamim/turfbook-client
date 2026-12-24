@@ -54,13 +54,13 @@ export function AdminPayments() {
         <EmptyState icon={Receipt} title="No payments yet" description="Payments appear here after players check out." />
       ) : (
         <>
-          <Table minWidth={760}>
+          <Table minWidth={900}>
             <THead>
               <Th>Turf</Th>
-              <Th>Player</Th>
-              <Th>Booking</Th>
-              <Th>Paid on</Th>
-              <Th>Amount</Th>
+              <Th hide="md">Player</Th>
+              <Th hide="xl">Booking</Th>
+              <Th hide="xl">Paid on</Th>
+              <Th hide="md">Amount</Th>
               <Th>Status</Th>
             </THead>
             <tbody>
@@ -69,25 +69,29 @@ export function AdminPayments() {
                   <Td>
                     <p className="font-medium">{payment.booking.turf.name}</p>
                     <p className="text-xs text-muted-foreground">{payment.booking.turf.location}</p>
+                    <p className="mt-1 text-xs text-muted-foreground md:hidden">
+                      {payment.booking.player.name}
+                      <span className="font-semibold text-foreground"> · ৳{payment.amount}</span>
+                    </p>
                   </Td>
-                  <Td>
+                  <Td hide="md">
                     <p>{payment.booking.player.name}</p>
                     <p className="text-xs text-muted-foreground">{payment.booking.player.email}</p>
                   </Td>
-                  <Td>
+                  <Td hide="xl">
                     <p className="whitespace-nowrap">{payment.booking.date}</p>
                     <p className="whitespace-nowrap text-xs text-muted-foreground">
                       {formatHour(payment.booking.startHour)} – {formatHour(payment.booking.endHour)}
                     </p>
                   </Td>
-                  <Td className="whitespace-nowrap text-muted-foreground">
+                  <Td hide="xl" className="whitespace-nowrap text-muted-foreground">
                     {new Date(payment.createdAt).toLocaleDateString("en-GB", {
                       day: "2-digit",
                       month: "short",
                       year: "numeric",
                     })}
                   </Td>
-                  <Td className="font-semibold tabular-nums">৳{payment.amount}</Td>
+                  <Td hide="md" className="font-semibold tabular-nums">৳{payment.amount}</Td>
                   <Td>
                     <PaymentStatusBadge status={payment.status} />
                   </Td>

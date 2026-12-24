@@ -85,18 +85,18 @@ export function OwnerTurfList({ scope = "owner" }: { scope?: "owner" | "admin" }
         />
       ) : (
         <>
-          <Table minWidth={760}>
+          <Table minWidth={900}>
             <THead>
               <Th>Turf</Th>
-              <Th>Price</Th>
-              <Th>Open hours</Th>
-              <Th>Status</Th>
+              <Th hide="md">Price</Th>
+              <Th hide="xl">Open hours</Th>
+              <Th hide="md">Status</Th>
               <Th align="right">Actions</Th>
             </THead>
             <tbody>
               {paged.map((turf) => (
                 <Tr key={turf.id}>
-                  <Td>
+                  <Td className="max-w-[9.5rem] sm:max-w-xs">
                     <div className="flex items-center gap-3">
                       {turf.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -113,14 +113,18 @@ export function OwnerTurfList({ scope = "owner" }: { scope?: "owner" | "admin" }
                       <div className="min-w-0">
                         <p className="truncate font-medium">{turf.name}</p>
                         <p className="truncate text-xs text-muted-foreground">{turf.location}</p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 md:hidden">
+                          <span className="text-xs font-semibold">৳{turf.pricePerHour}/hr</span>
+                          <ActiveBadge active={turf.isActive !== false} />
+                        </div>
                       </div>
                     </div>
                   </Td>
-                  <Td className="whitespace-nowrap font-semibold tabular-nums">
+                  <Td hide="md" className="whitespace-nowrap font-semibold tabular-nums">
                     ৳{turf.pricePerHour}
                     <span className="text-xs font-normal text-muted-foreground"> /hr</span>
                   </Td>
-                  <Td className="whitespace-nowrap text-muted-foreground">
+                  <Td hide="xl" className="whitespace-nowrap text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
                       <Clock className="size-3.5" />
                       {turf.openHour === 0 && turf.closeHour === 24
@@ -128,7 +132,7 @@ export function OwnerTurfList({ scope = "owner" }: { scope?: "owner" | "admin" }
                         : `${formatHour(turf.openHour)} – ${formatHour(turf.closeHour)}`}
                     </span>
                   </Td>
-                  <Td>
+                  <Td hide="md">
                     <ActiveBadge active={turf.isActive !== false} />
                   </Td>
                   <Td align="right">

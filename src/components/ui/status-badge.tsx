@@ -39,25 +39,38 @@ const paymentMeta: Record<PaymentStatus | "NONE", Meta> = {
   NONE: { label: "Unpaid", tone: "muted", icon: CircleDashed },
 };
 
-function Pill({ meta }: { meta: Meta }) {
+/** `compact` hides the text label below the sm breakpoint (icon only); the label stays for screen readers. */
+function Pill({ meta, compact = false }: { meta: Meta; compact?: boolean }) {
   const Icon = meta.icon;
   return (
     <span
       title={meta.label}
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${tones[meta.tone]}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-xs ${tones[meta.tone]}`}
     >
       <Icon className="size-3.5" />
-      {meta.label}
+      <span className={compact ? "sr-only sm:not-sr-only" : ""}>{meta.label}</span>
     </span>
   );
 }
 
-export function BookingStatusBadge({ status }: { status: BookingStatus }) {
-  return <Pill meta={bookingMeta[status]} />;
+export function BookingStatusBadge({
+  status,
+  compact = false,
+}: {
+  status: BookingStatus;
+  compact?: boolean;
+}) {
+  return <Pill meta={bookingMeta[status]} compact={compact} />;
 }
 
-export function PaymentStatusBadge({ status }: { status: PaymentStatus | null | undefined }) {
-  return <Pill meta={paymentMeta[status ?? "NONE"]} />;
+export function PaymentStatusBadge({
+  status,
+  compact = false,
+}: {
+  status: PaymentStatus | null | undefined;
+  compact?: boolean;
+}) {
+  return <Pill meta={paymentMeta[status ?? "NONE"]} compact={compact} />;
 }
 
 export function ActiveBadge({ active }: { active: boolean }) {

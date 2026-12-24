@@ -148,23 +148,29 @@ export function RoleDashboard({ role }: { role: "PLAYER" | "OWNER" }) {
               <Table minWidth={560}>
                 <THead>
                   <Th>Turf</Th>
-                  {!isPlayer ? <Th>Player</Th> : null}
-                  <Th>Date &amp; time</Th>
-                  <Th>Amount</Th>
+                  {!isPlayer ? <Th hide="md">Player</Th> : null}
+                  <Th hide="md">Date &amp; time</Th>
+                  <Th hide="md">Amount</Th>
                   <Th>Status</Th>
                 </THead>
                 <tbody>
                   {recent.map((booking) => (
                     <Tr key={booking.id}>
-                      <Td className="font-medium">{booking.turf.name}</Td>
-                      {!isPlayer ? <Td>{booking.player?.name}</Td> : null}
-                      <Td>
+                      <Td className="font-medium">
+                        {booking.turf.name}
+                        <p className="mt-1 text-xs font-normal text-muted-foreground md:hidden">
+                          {!isPlayer ? `${booking.player?.name} · ` : ""}
+                          {booking.date} · ৳{booking.totalPrice}
+                        </p>
+                      </Td>
+                      {!isPlayer ? <Td hide="md">{booking.player?.name}</Td> : null}
+                      <Td hide="md">
                         <p className="whitespace-nowrap">{booking.date}</p>
                         <p className="whitespace-nowrap text-xs text-muted-foreground">
                           {formatHour(booking.startHour)} – {formatHour(booking.endHour)}
                         </p>
                       </Td>
-                      <Td className="font-semibold tabular-nums">৳{booking.totalPrice}</Td>
+                      <Td hide="md" className="font-semibold tabular-nums">৳{booking.totalPrice}</Td>
                       <Td>
                         <BookingStatusBadge status={booking.status} />
                       </Td>

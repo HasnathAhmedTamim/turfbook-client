@@ -128,12 +128,12 @@ export function AdminUsers() {
         <EmptyState icon={Search} title="No users match" description="Try a different search or filter." />
       ) : (
         <>
-          <Table minWidth={760}>
+          <Table minWidth={820}>
             <THead>
               <Th>User</Th>
-              <Th>Role</Th>
-              <Th>Joined</Th>
-              <Th>Status</Th>
+              <Th hide="md">Role</Th>
+              <Th hide="md">Joined</Th>
+              <Th hide="md">Status</Th>
               <Th align="right">Actions</Th>
             </THead>
             <tbody>
@@ -142,7 +142,7 @@ export function AdminUsers() {
                 return (
                   <Tr key={user.id}>
                     <Td>
-                      <div className="flex items-center gap-3">
+                      <div className="flex max-w-[9rem] items-center gap-2 sm:max-w-xs sm:gap-3">
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
                           {user.name.slice(0, 1).toUpperCase()}
                         </span>
@@ -152,41 +152,33 @@ export function AdminUsers() {
                             {isMe ? <span className="ml-2 text-xs text-muted-foreground">(you)</span> : null}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2 md:hidden">
+                            <StatusPill blocked={user.isBlocked} />
+                            <RoleSelect
+                              user={user}
+                              disabled={isMe || actingId === user.id}
+                              onChange={(role) => changeRole(user, role)}
+                            />
+                          </div>
                         </div>
                       </div>
                     </Td>
-                    <Td>
-                      <select
-                        aria-label={`Role for ${user.name}`}
-                        value={user.role}
+                    <Td hide="md">
+                      <RoleSelect
+                        user={user}
                         disabled={isMe || actingId === user.id}
-                        onChange={(event) => changeRole(user, event.target.value as AdminUser["role"])}
-                        className="h-9 rounded-lg border border-border bg-background px-2 text-sm transition-colors hover:border-primary/50 disabled:opacity-50"
-                      >
-                        {roles.map((role) => (
-                          <option key={role} value={role}>
-                            {role.charAt(0) + role.slice(1).toLowerCase()}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(role) => changeRole(user, role)}
+                      />
                     </Td>
-                    <Td className="whitespace-nowrap text-muted-foreground">
+                    <Td hide="md" className="whitespace-nowrap text-muted-foreground">
                       {new Date(user.createdAt).toLocaleDateString("en-GB", {
                         day: "2-digit",
                         month: "short",
                         year: "numeric",
                       })}
                     </Td>
-                    <Td>
-                      {user.isBlocked ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2.5 py-1 text-xs font-medium text-red-400 ring-1 ring-inset ring-red-500/25">
-                          <Ban className="size-3.5" /> Blocked
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-400 ring-1 ring-inset ring-emerald-500/25">
-                          <ShieldCheck className="size-3.5" /> Active
-                        </span>
-                      )}
+                    <Td hide="md">
+                      <StatusPill blocked={user.isBlocked} />
                     </Td>
                     <Td align="right">
                       <Actions>
@@ -229,5 +221,43 @@ export function AdminUsers() {
         onClose={() => setBlockTarget(null)}
       />
     </>
+  );
+}
+
+function StatusPill({ blocked }: { blocked: boolean }) {
+  return blocked ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2.5 py-1 text-xs font-medium text-red-400 ring-1 ring-inset ring-red-500/25">
+      <Ban className="size-3.5" /> Blocked
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-400 ring-1 ring-inset ring-emerald-500/25">
+      <ShieldCheck className="size-3.5" /> Active
+    </span>
+  );
+}
+
+function RoleSelect({
+  user,
+  disabled,
+  onChange,
+}: {
+  user: AdminUser;
+  disabled: boolean;
+  onChange: (role: AdminUser["role"]) => void;
+}) {
+  return (
+    <select
+      aria-label={`Role for ${user.name}`}
+      value={user.role}
+      disabled={disabled}
+      onChange={(event) => onChange(event.target.value as AdminUser["role"])}
+      className="h-9 rounded-lg border border-border bg-background px-2 text-sm transition-colors hover:border-primary/50 disabled:opacity-50"
+    >
+      {roles.map((role) => (
+        <option key={role} value={role}>
+          {role.charAt(0) + role.slice(1).toLowerCase()}
+        </option>
+      ))}
+    </select>
   );
 }
